@@ -1,3 +1,4 @@
+import isEmail from 'validator/lib/isEmail';
 import { describe, expect, it } from 'vitest';
 import {
   PASSWORD_LINE_BREAK_MESSAGE,
@@ -11,6 +12,10 @@ import {
 
 /** Copied from backend/src/modules/accounts/auth/password-rule.ts (PASSWORD_RULE). */
 const BACKEND_PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d).{8,72}$/;
+
+/** Copied from backend/src/modules/accounts/schemas/user.schema.ts (EMAIL). */
+const BACKEND_USER_EMAIL =
+  /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/;
 
 const valid: RegisterValues = {
   name: 'Sara Ali',
@@ -61,21 +66,71 @@ describe('registerSchema', () => {
     });
   });
 
-  it('limits the name to 100 characters after trimming, counting like validator.js isLength', () => {
+  it('limits the trimmed name to 100 UTF-16 units, as the User schema maxlength does', () => {
     expect(errors({ name: 'a'.repeat(100) })).toEqual({});
     expect(errors({ name: ` ${'a'.repeat(100)} ` })).toEqual({});
     expect(errors({ name: 'a'.repeat(101) })).toEqual({
       name: ['Use no more than 100 characters.'],
     });
-    // An emoji is one character for isLength (a surrogate pair counts once).
-    expect(errors({ name: '🌍'.repeat(100) })).toEqual({});
-    expect(errors({ name: '🌍'.repeat(101) })).toHaveProperty('name');
+    // RegisterDto's isLength counts an emoji once, but the User schema counts its two UTF-16 units.
+    expect(errors({ name: '🌍'.repeat(50) })).toEqual({});
+    expect(errors({ name: '🌍'.repeat(51) })).toEqual({
+      name: ['Use no more than 100 characters.'],
+    });
   });
 
-  it.each(['josé@example.com', '"sara smith"@example.com'])(
-    'accepts the backend-valid email %j',
+  it('accepts any one-character name, as RegisterDto @MinLength(1) does', () => {
+    // validator.js isLength counts even a lone variation selector as one character.
+    expect(errors({ name: String.fromCharCode(0xfe0f) })).toEqual({});
+    expect(errors({ name: 'A' })).toEqual({});
+  });
+
+  it.each([
+    'sara@example.com',
+    'sara.ali+trips@mail.example.co',
+    'SARA_ALI%1@Example-Mail.COM',
+  ])(
+    'accepts the email %j that RegisterDto and the User schema accept',
     (email) => {
       expect(errors({ email })).toEqual({});
+    },
+  );
+
+  // RegisterDto's @IsEmail() accepts these, but the User schema's EMAIL refuses them on save.
+  it.each([
+    'jos' + String.fromCharCode(0xe9) + '@example.com',
+    '"sara smith"@example.com',
+    "o'brien@example.com",
+    'sara@example.c0m',
+  ])('rejects the email %j that the User schema refuses', (email) => {
+    expect(errors({ email })).toEqual({
+      email: ['Enter a valid email address.'],
+    });
+  });
+
+  it.each([
+    'sara@example.com',
+    ' Sara@Example.COM ',
+    'a..b@example.com',
+    '.sara@example.com',
+    'sara@-example.com',
+    'sara@example..com',
+    'sara@localhost',
+    'sara@127.0.0.1',
+    'sara@[127.0.0.1]',
+    'sara@example.travel',
+    'sara@sub.example.co.uk',
+    'jos' + String.fromCharCode(0xe9) + '@example.com',
+    'sara@exämple.com',
+    `${'a'.repeat(64)}@example.com`,
+    `${'a'.repeat(65)}@example.com`,
+  ])(
+    'agrees with RegisterDto plus the User schema for the email %j',
+    (email) => {
+      const normalized = email.trim().toLowerCase();
+      const backendAccepts =
+        isEmail(normalized) && BACKEND_USER_EMAIL.test(normalized);
+      expect(!('email' in errors({ email }))).toBe(backendAccepts);
     },
   );
 

@@ -1,7 +1,6 @@
 // Form schemas for the accounts pages (frontend.md §7). UX only: the backend validates again (GEN-13).
 import { z } from 'zod';
 import isEmail from 'validator/lib/isEmail';
-import isLength from 'validator/lib/isLength';
 
 /**
  * Uses the same validator.js defaults as LoginDto's @IsEmail(), including Unicode
@@ -72,29 +71,51 @@ const LINE_TERMINATOR = /[\n\r\u2028\u2029]/;
 export const PASSWORD_LINE_BREAK_MESSAGE =
   'Remove line breaks from the password.';
 
-/** Mirrors RegisterDto's name: trimmed, then @MinLength(1) and @MaxLength(100) (validator.js isLength). */
+/**
+ * The name limit. RegisterDto checks @MinLength(1) and @MaxLength(100) with validator.js isLength
+ * (an emoji counts once); the User schema then checks `maxlength: 100` on the UTF-16 length
+ * (an emoji counts twice). Registration must pass both. A non-empty string always has an isLength
+ * of at least 1, so the minimum is a plain non-empty check and the maximum is the stricter UTF-16 length.
+ */
 export const NAME_MAX_LENGTH = 100;
+
+/**
+ * backend/src/modules/accounts/schemas/user.schema.ts `EMAIL`, checked after lowercasing when
+ * the account is saved. Registration must pass it as well as RegisterDto's @IsEmail().
+ */
+export const USER_SCHEMA_EMAIL =
+  /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/;
 
 export const TERMS_REQUIRED_MESSAGE =
   'Agree to the Terms and Privacy Policy to create an account.';
 
-/** The create account form (FE-12, ACC-01), mirroring the backend's RegisterDto. */
+/**
+ * The create account form (FE-12, ACC-01), mirroring what POST /api/auth/register accepts:
+ * RegisterDto, then the User schema it saves to.
+ */
 export const registerSchema = z.object({
   name: z
     .string()
     .trim()
     .min(1, 'Enter your name.')
     .refine(
-      (name) => isLength(name, { max: NAME_MAX_LENGTH }),
+      (name) => name.length <= NAME_MAX_LENGTH,
       `Use no more than ${NAME_MAX_LENGTH} characters.`,
     ),
-  // RegisterDto trims and lowercases the email before @IsEmail().
+  // Both RegisterDto and the User schema trim and lowercase the email before checking it.
   email: z
     .string()
     .trim()
     .min(1, 'Enter your email address.')
     .transform((email) => email.toLowerCase())
-    .pipe(z.string().refine(isEmail, 'Enter a valid email address.')),
+    .pipe(
+      z
+        .string()
+        .refine(
+          (email) => isEmail(email) && USER_SCHEMA_EMAIL.test(email),
+          'Enter a valid email address.',
+        ),
+    ),
   // Not trimmed: the backend checks the password exactly as typed.
   password: z.string().superRefine((password, context) => {
     if (password === '') {
