@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { SelectField } from '@/components/ui/select-field';
@@ -37,8 +37,15 @@ const STATUS_OPTIONS = [
   { value: 'inactive', label: 'Inactive' },
 ];
 
+const emptySubscribe = () => () => {};
+
 export function ProvidersFilters({ type, status, q }: ProvidersFiltersProps) {
   const router = useRouter();
+  const hydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const {
     register,
     handleSubmit,
@@ -53,7 +60,13 @@ export function ProvidersFilters({ type, status, q }: ProvidersFiltersProps) {
     },
   });
 
+  const prevPropsRef = useRef({ type, status, q });
   useEffect(() => {
+    const prev = prevPropsRef.current;
+    if (prev.type === type && prev.status === status && prev.q === q) {
+      return;
+    }
+    prevPropsRef.current = { type, status, q };
     reset({
       type: type ?? 'all',
       status: status ?? 'all',
@@ -88,6 +101,7 @@ export function ProvidersFilters({ type, status, q }: ProvidersFiltersProps) {
       onSubmit={handleSubmit(onSubmit)}
       noValidate
       aria-label="Filter providers"
+      data-hydrated={hydrated ? 'true' : undefined}
     >
       <div className={styles.filterField}>
         <SelectField
