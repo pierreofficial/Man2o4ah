@@ -1,6 +1,7 @@
 // Form schemas for the accounts pages (frontend.md §7). UX only: the backend validates again (GEN-13).
 import { z } from 'zod';
 import isEmail from 'validator/lib/isEmail';
+import isLength from 'validator/lib/isLength';
 
 /**
  * Uses the same validator.js defaults as LoginDto's @IsEmail(), including Unicode
@@ -17,3 +18,102 @@ export const loginSchema = z.object({
 });
 
 export type LoginValues = z.infer<typeof loginSchema>;
+
+/**
+ * The password rule (ACC-01), mirroring backend/src/modules/accounts/auth/password-rule.ts:
+ * PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d).{8,72}$/. Lengths count UTF-16 code units, as that
+ * regex does (no `u` flag), and only ASCII letters and digits count.
+ */
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 72;
+
+export type PasswordRule = {
+  id: 'min-length' | 'max-length' | 'letter' | 'digit';
+  /** The live hint under the field. */
+  label: string;
+  /** The field error when the rule fails on submit. */
+  message: string;
+  test: (password: string) => boolean;
+};
+
+/** The one list both the live hints and registerSchema use. */
+export const PASSWORD_RULES: readonly PasswordRule[] = [
+  {
+    id: 'min-length',
+    label: `At least ${PASSWORD_MIN_LENGTH} characters`,
+    message: `Use at least ${PASSWORD_MIN_LENGTH} characters.`,
+    test: (password) => password.length >= PASSWORD_MIN_LENGTH,
+  },
+  {
+    id: 'max-length',
+    label: `No more than ${PASSWORD_MAX_LENGTH} characters`,
+    message: `Use no more than ${PASSWORD_MAX_LENGTH} characters.`,
+    test: (password) => password.length <= PASSWORD_MAX_LENGTH,
+  },
+  {
+    id: 'letter',
+    label: 'At least one letter (A to Z)',
+    message: 'Add at least one letter (A to Z).',
+    test: (password) => /[A-Za-z]/.test(password),
+  },
+  {
+    id: 'digit',
+    label: 'At least one digit (0 to 9)',
+    message: 'Add at least one digit (0 to 9).',
+    test: (password) => /[0-9]/.test(password),
+  },
+];
+
+/**
+ * The backend regex's `.` does not match line terminators. A password input strips
+ * new lines, but U+2028 and U+2029 can still be pasted, so the schema refuses them too.
+ */
+const LINE_TERMINATOR = /[\n\r\u2028\u2029]/;
+export const PASSWORD_LINE_BREAK_MESSAGE =
+  'Remove line breaks from the password.';
+
+/** Mirrors RegisterDto's name: trimmed, then @MinLength(1) and @MaxLength(100) (validator.js isLength). */
+export const NAME_MAX_LENGTH = 100;
+
+export const TERMS_REQUIRED_MESSAGE =
+  'Agree to the Terms and Privacy Policy to create an account.';
+
+/** The create account form (FE-12, ACC-01), mirroring the backend's RegisterDto. */
+export const registerSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Enter your name.')
+    .refine(
+      (name) => isLength(name, { max: NAME_MAX_LENGTH }),
+      `Use no more than ${NAME_MAX_LENGTH} characters.`,
+    ),
+  // RegisterDto trims and lowercases the email before @IsEmail().
+  email: z
+    .string()
+    .trim()
+    .min(1, 'Enter your email address.')
+    .transform((email) => email.toLowerCase())
+    .pipe(z.string().refine(isEmail, 'Enter a valid email address.')),
+  // Not trimmed: the backend checks the password exactly as typed.
+  password: z.string().superRefine((password, context) => {
+    if (password === '') {
+      context.addIssue({ code: 'custom', message: 'Enter a password.' });
+      return;
+    }
+    for (const rule of PASSWORD_RULES) {
+      if (!rule.test(password))
+        context.addIssue({ code: 'custom', message: rule.message });
+    }
+    if (LINE_TERMINATOR.test(password))
+      context.addIssue({
+        code: 'custom',
+        message: PASSWORD_LINE_BREAK_MESSAGE,
+      });
+  }),
+  acceptTerms: z
+    .boolean()
+    .refine((accepted) => accepted, TERMS_REQUIRED_MESSAGE),
+});
+
+export type RegisterValues = z.infer<typeof registerSchema>;
