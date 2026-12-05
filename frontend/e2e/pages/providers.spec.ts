@@ -1,12 +1,10 @@
 import type { Schemas } from '../../src/lib/api/types';
-import { authFile } from '../support/accounts';
-import { checkPage } from '../support/checks';
 import { expect, test } from '../support/fixtures';
 
 test.describe('admin providers page', () => {
   test.use({ role: 'admin' });
 
-  test('lists airlines and hotels, filters, paginates, and links to create and add moderator', async ({
+  test('lists airlines and hotels, paginates, resets page on filter change, and links to create and add moderator', async ({
     page,
     request,
   }) => {
@@ -55,7 +53,7 @@ test.describe('admin providers page', () => {
     });
     await expect(tableRegion).toHaveAttribute('tabindex', '0');
 
-    // Filter to our airline by type + q
+    // Filter to our airline by type + status + q
     await page.getByLabel('Type').selectOption('airline');
     await page.getByLabel('Status').selectOption('active');
     await page.getByLabel('Search').fill(airlineName);
@@ -70,20 +68,23 @@ test.describe('admin providers page', () => {
     await expect(airlineRow).toContainText('Active');
     await expect(airlineRow).toContainText('0');
     await expect(
-      airlineRow.getByRole('link', { name: `Add moderator for ${airlineName}` }),
+      airlineRow.getByRole('link', {
+        name: `Add moderator for ${airlineName}`,
+      }),
     ).toHaveAttribute(
       'href',
       `/admin/accounts/new-moderator?type=airline&providerId=${airline._id}`,
     );
 
-    // Filtered empty state -> Clear filters
+    // Filtered empty state -> Clear filters link
     await page.getByLabel('Search').fill('NoSuchProviderXYZ999');
     await page.getByRole('button', { name: 'Apply', exact: true }).click();
     await expect(
       page.getByRole('heading', { name: 'No matching providers', exact: true }),
     ).toBeVisible();
-    await checkPage(page);
-    await page.getByRole('link', { name: 'Clear filters', exact: true }).click();
+    await page
+      .getByRole('link', { name: 'Clear filters', exact: true })
+      .click();
     await expect(page).toHaveURL('/admin/providers');
 
     // Filter to our 11 hotels -> pagination page 1 (10 rows), page 2 (1 row), out-of-range redirect
@@ -95,7 +96,10 @@ test.describe('admin providers page', () => {
     );
 
     const firstHotel = createdHotels[0]!;
-    const hotelRow = page.getByRole('row').filter({ hasText: hotelPrefix }).first();
+    const hotelRow = page
+      .getByRole('row')
+      .filter({ hasText: hotelPrefix })
+      .first();
     await expect(hotelRow).toContainText('Hotel');
     await expect(hotelRow).toContainText('Egypt');
     await expect(hotelRow).toContainText('Active');
@@ -123,7 +127,9 @@ test.describe('admin providers page', () => {
     );
     await expect(
       page
-        .getByRole('link', { name: new RegExp(`Add moderator for ${hotelPrefix}`) })
+        .getByRole('link', {
+          name: new RegExp(`Add moderator for ${hotelPrefix}`),
+        })
         .first(),
     ).toHaveAttribute(
       'href',
@@ -131,12 +137,187 @@ test.describe('admin providers page', () => {
         `^/admin/accounts/new-moderator\\?type=hotel&providerId=[a-f0-9]{24}$`,
       ),
     );
+
+    // Changing filter from page 2 resets URL back to page 1
+    await page.getByLabel('Status').selectOption('active');
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await expect(page).toHaveURL(
+      `/admin/providers?type=hotel&status=active&q=${encodeURIComponent(hotelPrefix)}`,
+    );
+    await expect(
+      page.getByRole('row').filter({ hasText: hotelPrefix }),
+    ).toHaveCount(10);
     void firstHotel;
   });
 
-  test('deactivates on confirm (single PATCH on double-click), reactivates without dialog, and handles PATCH errors', async ({
+  test('renders empty state cleanly for unmatched search', async ({ page }) => {
+    const missing = `FE43Missing-${crypto.randomUUID().slice(0, 8)}`;
+    await page.goto(`/admin/providers?q=${encodeURIComponent(missing)}`);
+
+    await expect(
+      page.getByRole('heading', { name: 'No matching providers', exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Clear filters', exact: true }),
+    ).toHaveAttribute('href', '/admin/providers');
+    await expect(page.getByLabel('Search')).toHaveValue(missing);
+  });
+
+  test('supports individual filter selects, Enter submit, whitespace trimming, Clear, URL prefill, and browser history sync', async ({
     page,
-    browser,
+    request,
+  }) => {
+    const suffix = crypto.randomUUID().slice(0, 6);
+    const prefix = `FE43Filter-${suffix}`;
+    const hotelName = `${prefix} Hotel`;
+    const airlineName = `${prefix} Airline`;
+    const airlineCode = `F${Math.floor(1 + Math.random() * 8)}`;
+
+    const hotelRes = await request.post('/api/hotels', {
+      data: {
+        name: hotelName,
+        address: '12 Zamalek St',
+        cityId: 'cairo',
+      },
+    });
+    expect(hotelRes.status(), await hotelRes.text()).toBe(201);
+
+    const airlineRes = await request.post('/api/airlines', {
+      data: { name: airlineName, code: airlineCode },
+    });
+    expect(airlineRes.status(), await airlineRes.text()).toBe(201);
+    const airline = (await airlineRes.json()) as Schemas['AirlineResponseDto'];
+
+    const deactivateRes = await request.patch(
+      `/api/admin/providers/airline/${airline._id}/deactivate`,
+    );
+    expect(deactivateRes.status(), await deactivateRes.text()).toBe(204);
+
+    await page.goto('/admin/providers');
+    const typeSelect = page.getByLabel('Type');
+    const statusSelect = page.getByLabel('Status');
+    const searchInput = page.getByLabel('Search');
+
+    // Type select alone
+    await typeSelect.selectOption('hotel');
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await expect(page).toHaveURL('/admin/providers?type=hotel');
+    await expect(typeSelect).toHaveValue('hotel');
+    await expect(statusSelect).toHaveValue('all');
+    await expect(searchInput).toHaveValue('');
+
+    // Clear resets controls and URL query string
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    await expect(page).toHaveURL('/admin/providers');
+    await expect(typeSelect).toHaveValue('all');
+    await expect(statusSelect).toHaveValue('all');
+    await expect(searchInput).toHaveValue('');
+
+    // Status select alone + Enter submit with whitespace-padded Search
+    await statusSelect.selectOption('inactive');
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await expect(page).toHaveURL('/admin/providers?status=inactive');
+
+    await searchInput.fill(`   ${prefix}   `);
+    await searchInput.press('Enter');
+    await expect(page).toHaveURL(
+      `/admin/providers?status=inactive&q=${encodeURIComponent(prefix)}`,
+    );
+    await expect(searchInput).toHaveValue(prefix);
+    await expect(
+      page.getByRole('row').filter({ hasText: airlineName }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('row').filter({ hasText: hotelName }),
+    ).toHaveCount(0);
+
+    // Whitespace-only search omits q from URL and clears Search input
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    await expect(page).toHaveURL('/admin/providers');
+    await searchInput.fill('   \t  ');
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await expect(page).toHaveURL('/admin/providers');
+    await expect(searchInput).toHaveValue('');
+
+    // Combined submit -> Clear -> browser back/forward keeps fields synced
+    await typeSelect.selectOption('hotel');
+    await statusSelect.selectOption('active');
+    await searchInput.fill(hotelName);
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    const hotelFilterUrl = `/admin/providers?${new URLSearchParams({ type: 'hotel', status: 'active', q: hotelName }).toString()}`;
+    await expect(page).toHaveURL(hotelFilterUrl);
+
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    await expect(page).toHaveURL('/admin/providers');
+
+    await page.goBack();
+    await expect(page).toHaveURL(hotelFilterUrl);
+    await expect(typeSelect).toHaveValue('hotel');
+    await expect(statusSelect).toHaveValue('active');
+    await expect(searchInput).toHaveValue(hotelName);
+
+    await page.goForward();
+    await expect(page).toHaveURL('/admin/providers');
+    await expect(typeSelect).toHaveValue('all');
+    await expect(statusSelect).toHaveValue('all');
+    await expect(searchInput).toHaveValue('');
+
+    // Direct URL load prefills Type, Status, and Search
+    await page.goto(
+      `/admin/providers?${new URLSearchParams({ type: 'airline', status: 'inactive', q: airlineName }).toString()}`,
+    );
+    await expect(typeSelect).toHaveValue('airline');
+    await expect(statusSelect).toHaveValue('inactive');
+    await expect(searchInput).toHaveValue(airlineName);
+    await expect(
+      page.getByRole('row').filter({ hasText: airlineName }),
+    ).toContainText('Inactive');
+  });
+
+  test('validates q max length (100 allowed, >100 shows inline error tied with aria-describedby without navigating)', async ({
+    page,
+  }) => {
+    await page.goto('/admin/providers');
+
+    let providerNavRequests = 0;
+    page.on('request', (req) => {
+      const url = new URL(req.url());
+      if (url.pathname === '/admin/providers' && url.search.includes('q=')) {
+        providerNavRequests += 1;
+      }
+    });
+
+    const searchInput = page.getByLabel('Search');
+    await searchInput.fill('a'.repeat(101));
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+
+    const errorAlert = page.locator('p[role="alert"]', {
+      hasText: 'Search must be 100 characters or fewer.',
+    });
+    await expect(errorAlert).toBeVisible();
+    const errorId = await errorAlert.getAttribute('id');
+    expect(errorId).toBeTruthy();
+    await expect(searchInput).toHaveAttribute('aria-invalid', 'true');
+    await expect(searchInput).toHaveAttribute('aria-describedby', errorId!);
+    await expect(page).toHaveURL('/admin/providers');
+    expect(providerNavRequests).toBe(0);
+
+    // Clear resets validation error and input
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    await expect(errorAlert).toHaveCount(0);
+    await expect(searchInput).toHaveValue('');
+
+    // Exact 100 characters submits cleanly
+    const exact100 = 'a'.repeat(100);
+    await searchInput.fill(exact100);
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await expect(errorAlert).toHaveCount(0);
+    await expect(page).toHaveURL(`/admin/providers?q=${exact100}`);
+    expect(providerNavRequests).toBe(1);
+  });
+
+  test('deactivates on confirm (single PATCH on double-click) and reactivates without dialog', async ({
+    page,
     request,
   }) => {
     const hotelName = `FE43 Toggle ${crypto.randomUUID().slice(0, 8)}`;
@@ -148,7 +329,8 @@ test.describe('admin providers page', () => {
       },
     });
     expect(createRes.status(), await createRes.text()).toBe(201);
-    const hotel = (await createRes.json()) as Schemas['HotelProfileResponseDto'];
+    const hotel =
+      (await createRes.json()) as Schemas['HotelProfileResponseDto'];
 
     await page.goto(
       `/admin/providers?type=hotel&q=${encodeURIComponent(hotelName)}`,
@@ -195,17 +377,42 @@ test.describe('admin providers page', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByText(`${hotelName} reactivated`)).toBeVisible();
     await expect(row).toContainText('Active');
+  });
+});
 
-    // Failed PATCH (500) and 409 in isolated browser context keep row / show error toast
-    const context = await browser.newContext({
-      baseURL: 'http://localhost:3000',
-      storageState: authFile('admin'),
+test.describe('admin providers page deactivate 500 error', () => {
+  test.use({
+    role: 'admin',
+    expectedNetworkErrors: [
+      {
+        url: /^\/api\/admin\/providers\/hotel\/[a-f0-9]{24}\/deactivate$/,
+        method: 'PATCH',
+        status: 500,
+        required: true,
+      },
+    ],
+  });
+
+  test('shows error toast and keeps row active on 500 response', async ({
+    page,
+    request,
+  }) => {
+    const hotelName = `FE43 Err500 ${crypto.randomUUID().slice(0, 8)}`;
+    const createRes = await request.post('/api/hotels', {
+      data: {
+        name: hotelName,
+        address: '10 Tahrir Square',
+        cityId: 'cairo',
+      },
     });
-    const errPage = await context.newPage();
-    try {
-      await errPage.route(
-        `**/api/admin/providers/hotel/${hotel._id}/deactivate`,
-        async (route) => {
+    expect(createRes.status(), await createRes.text()).toBe(201);
+    const hotel =
+      (await createRes.json()) as Schemas['HotelProfileResponseDto'];
+
+    await page.route(
+      `**/api/admin/providers/hotel/${hotel._id}/deactivate`,
+      async (route) => {
+        if (route.request().method() === 'PATCH') {
           await route.fulfill({
             status: 500,
             contentType: 'application/json',
@@ -215,35 +422,174 @@ test.describe('admin providers page', () => {
               message: 'Could not update provider status',
             }),
           });
-        },
-      );
+          return;
+        }
+        await route.continue();
+      },
+    );
 
-      await errPage.goto(
-        `/admin/providers?type=hotel&q=${encodeURIComponent(hotelName)}`,
-      );
-      await errPage
-        .getByRole('button', { name: `Deactivate ${hotelName}` })
-        .click();
-      await errPage
-        .getByRole('dialog')
-        .getByRole('button', { name: 'Deactivate', exact: true })
-        .click();
+    await page.goto(
+      `/admin/providers?type=hotel&q=${encodeURIComponent(hotelName)}`,
+    );
+    await page.getByRole('button', { name: `Deactivate ${hotelName}` }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Deactivate', exact: true })
+      .click();
 
-      await expect(
-        errPage.getByText('Could not update provider status'),
-      ).toBeVisible();
-      await expect(
-        errPage.getByRole('row').filter({ hasText: hotelName }),
-      ).toContainText('Active');
-      await checkPage(errPage);
-    } finally {
-      await context.close();
-    }
+    await expect(
+      page.getByText('Could not update provider status'),
+    ).toBeVisible();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(
+      page.getByRole('row').filter({ hasText: hotelName }),
+    ).toContainText('Active');
   });
 });
 
-test('guests are redirected to login and non-admin roles get no-access', async ({
-  browser,
+test.describe('admin providers page deactivate 409 conflict', () => {
+  test.use({
+    role: 'admin',
+    expectedNetworkErrors: [
+      {
+        url: /^\/api\/admin\/providers\/hotel\/[a-f0-9]{24}\/deactivate$/,
+        method: 'PATCH',
+        status: 409,
+        required: true,
+      },
+    ],
+  });
+
+  test('shows error toast and refreshes stale row on 409 conflict', async ({
+    page,
+    request,
+  }) => {
+    const hotelName = `FE43 Err409 ${crypto.randomUUID().slice(0, 8)}`;
+    const createRes = await request.post('/api/hotels', {
+      data: {
+        name: hotelName,
+        address: '20 Kasr El Nil',
+        cityId: 'cairo',
+      },
+    });
+    expect(createRes.status(), await createRes.text()).toBe(201);
+    const hotel =
+      (await createRes.json()) as Schemas['HotelProfileResponseDto'];
+
+    await page.goto(
+      `/admin/providers?type=hotel&q=${encodeURIComponent(hotelName)}`,
+    );
+    const row = page.getByRole('row').filter({ hasText: hotelName });
+    await expect(row).toContainText('Active');
+
+    // Update server state behind the open page so router.refresh() observes Inactive
+    const deactivateRes = await request.patch(
+      `/api/admin/providers/hotel/${hotel._id}/deactivate`,
+    );
+    expect(deactivateRes.status(), await deactivateRes.text()).toBe(204);
+
+    await page.route(
+      `**/api/admin/providers/hotel/${hotel._id}/deactivate`,
+      async (route) => {
+        if (route.request().method() === 'PATCH') {
+          await route.fulfill({
+            status: 409,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              statusCode: 409,
+              code: 'CONFLICT',
+              message: 'Provider is already inactive',
+            }),
+          });
+          return;
+        }
+        await route.continue();
+      },
+    );
+
+    await row.getByRole('button', { name: `Deactivate ${hotelName}` }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Deactivate', exact: true })
+      .click();
+
+    await expect(page.getByText('Provider is already inactive')).toBeVisible();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(row).toContainText('Inactive');
+  });
+});
+
+test.describe('admin providers page deactivate 404 not found', () => {
+  test.use({
+    role: 'admin',
+    expectedNetworkErrors: [
+      {
+        url: /^\/api\/admin\/providers\/hotel\/[a-f0-9]{24}\/deactivate$/,
+        method: 'PATCH',
+        status: 404,
+        required: true,
+      },
+    ],
+  });
+
+  test('shows error toast and triggers router.refresh on 404 response', async ({
+    page,
+    request,
+  }) => {
+    const hotelName = `FE43 Err404 ${crypto.randomUUID().slice(0, 8)}`;
+    const createRes = await request.post('/api/hotels', {
+      data: {
+        name: hotelName,
+        address: '30 Corniche El Nil',
+        cityId: 'cairo',
+      },
+    });
+    expect(createRes.status(), await createRes.text()).toBe(201);
+    const hotel =
+      (await createRes.json()) as Schemas['HotelProfileResponseDto'];
+
+    await page.route(
+      `**/api/admin/providers/hotel/${hotel._id}/deactivate`,
+      async (route) => {
+        if (route.request().method() === 'PATCH') {
+          await route.fulfill({
+            status: 404,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              statusCode: 404,
+              code: 'NOT_FOUND',
+              message: 'Provider not found',
+            }),
+          });
+          return;
+        }
+        await route.continue();
+      },
+    );
+
+    await page.goto(
+      `/admin/providers?type=hotel&q=${encodeURIComponent(hotelName)}`,
+    );
+    await page.getByRole('button', { name: `Deactivate ${hotelName}` }).click();
+
+    const refreshPromise = page.waitForResponse(
+      (res) =>
+        res.url().includes('/admin/providers') &&
+        res.request().method() === 'GET' &&
+        res.status() === 200,
+    );
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Deactivate', exact: true })
+      .click();
+
+    await expect(page.getByText('Provider not found')).toBeVisible();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await refreshPromise;
+  });
+});
+
+test('guests are redirected to login with next param', async ({
   request,
   page,
 }) => {
@@ -257,22 +603,24 @@ test('guests are redirected to login and non-admin roles get no-access', async (
     '/admin/providers?type=hotel&page=2',
   );
 
-  for (const role of ['user', 'airline_moderator', 'hotel_moderator'] as const) {
-    const context = await browser.newContext({
-      baseURL: 'http://localhost:3000',
-      storageState: authFile(role),
-    });
-    try {
-      const rolePage = await context.newPage();
-      await rolePage.goto('/admin/providers');
-      await expect(rolePage).toHaveURL(/\/no-access$/);
-      await expect(
-        rolePage.getByRole('heading', { name: 'Providers', exact: true }),
-      ).toHaveCount(0);
-    } finally {
-      await context.close();
-    }
-  }
-
   await page.goto('/');
 });
+
+for (const role of ['user', 'airline_moderator', 'hotel_moderator'] as const) {
+  test.describe(`${role} cannot access providers page`, () => {
+    test.use({
+      role,
+      expectedNetworkErrors: [
+        { url: '/no-access', method: 'GET', status: 404, required: true },
+      ],
+    });
+
+    test(`redirects ${role} to /no-access`, async ({ page }) => {
+      await page.goto('/admin/providers');
+      await expect(page).toHaveURL(/\/no-access$/);
+      await expect(
+        page.getByRole('heading', { name: 'Providers', exact: true }),
+      ).toHaveCount(0);
+    });
+  });
+}
