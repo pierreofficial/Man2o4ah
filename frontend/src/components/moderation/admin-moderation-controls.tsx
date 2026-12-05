@@ -58,6 +58,7 @@ export function AdminModerationControls({
     null,
   );
   const [isHidden, setIsHidden] = useState(hidden);
+  const [deleted, setDeleted] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingRefreshAction, setPendingRefreshAction] =
     useState<ModerationAction | null>(null);
@@ -70,7 +71,9 @@ export function AdminModerationControls({
 
   const label = moderationTargetLabel(targetType);
   const isBusy = pendingAction !== null || retryingRefresh;
-  const controlsDisabled = isBusy || pendingRefreshAction !== null;
+  const actionsLocked = isBusy || deleted || pendingRefreshAction !== null;
+  const hideSoftDisabled = isHidden || actionsLocked;
+  const deleteSoftDisabled = actionsLocked;
 
   const runRevalidation = async (): Promise<boolean> => {
     try {
@@ -112,20 +115,19 @@ export function AdminModerationControls({
           `/admin/content/${encodeURIComponent(targetType)}/${encodeURIComponent(targetId)}/hide`,
           { method: 'PATCH' },
         );
+        setIsHidden(true);
       } else {
         await apiFetch(
           `/admin/content/${encodeURIComponent(targetType)}/${encodeURIComponent(targetId)}`,
           { method: 'DELETE' },
         );
+        setDeleted(true);
       }
 
       if (hasStaticPublicPage(targetType)) {
         const revalidated = await runRevalidation();
         setConfirmAction(null);
         if (!revalidated) {
-          if (action === 'hide') {
-            setIsHidden(true);
-          }
           setPendingRefreshAction(action);
           return;
         }
@@ -180,9 +182,10 @@ export function AdminModerationControls({
           variant="secondary"
           iconStart={EyeOff}
           aria-label={`Hide ${label}`}
-          loading={pendingAction === 'hide'}
-          disabled={isHidden || controlsDisabled}
+          aria-disabled={hideSoftDisabled ? 'true' : undefined}
+          className={hideSoftDisabled ? styles.softDisabled : undefined}
           onClick={() => {
+            if (hideSoftDisabled) return;
             setActionError(null);
             setConfirmAction('hide');
           }}
@@ -194,9 +197,10 @@ export function AdminModerationControls({
           variant="danger"
           iconStart={Trash2}
           aria-label={`Delete ${label}`}
-          loading={pendingAction === 'delete'}
-          disabled={controlsDisabled}
+          aria-disabled={deleteSoftDisabled ? 'true' : undefined}
+          className={deleteSoftDisabled ? styles.softDisabled : undefined}
           onClick={() => {
+            if (deleteSoftDisabled) return;
             setActionError(null);
             setConfirmAction('delete');
           }}

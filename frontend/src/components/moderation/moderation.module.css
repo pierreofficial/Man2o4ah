@@ -98,3 +98,17 @@
   overflow-wrap: anywhere;
   flex: 1 1 220px;
 }
+
+.softDisabled[aria-disabled='true'],
+.softDisabled[aria-disabled='true']:hover,
+.softDisabled[aria-disabled='true']:active {
+  background: var(--color-surface-sunken);
+  border-color: transparent;
+  color: var(--color-ink-mute);
+  cursor: not-allowed;
+}
+
+.softDisabled[aria-disabled='true']:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}

@@ -98,7 +98,7 @@ export function ReportButton({
   }
 
   const openDialog = () => {
-    if (reported) return;
+    if (reported || submitting) return;
     setFormError(null);
     setOpen(true);
   };
@@ -169,9 +169,10 @@ export function ReportButton({
       <Button
         variant="secondary"
         iconStart={Flag}
-        aria-haspopup="dialog"
+        aria-haspopup={reported ? undefined : 'dialog'}
         aria-label={reported ? `Reported ${label}` : `Report ${label}`}
-        disabled={reported}
+        aria-disabled={reported ? 'true' : undefined}
+        className={reported ? styles.softDisabled : undefined}
         onClick={openDialog}
       >
         {reported ? 'Reported' : 'Report'}
