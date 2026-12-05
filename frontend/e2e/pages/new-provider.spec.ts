@@ -4,7 +4,7 @@ import { expect, test } from '../support/fixtures';
 test.describe('admin new provider page', () => {
   test.use({ role: 'admin' });
 
-  test('redirects missing/invalid type to airline, switches forms discarding data, and creates an airline on double-click', async ({
+  test('redirects missing/invalid type to airline, switches forms discarding data, and creates an airline with a maximum-length unbroken name on double-click', async ({
     page,
   }) => {
     await page.goto('/admin/providers/new');
@@ -32,6 +32,7 @@ test.describe('admin new provider page', () => {
 
     // Create airline with lowercase code -> uppercased, trimmed name, double-click sends 1 POST
     const suffix = crypto.randomUUID().slice(0, 5);
+    const name = `${'W'.repeat(95)}${suffix}`;
     const code = `f${Math.floor(10 + Math.random() * 89)}`.toLowerCase();
     let postCalls = 0;
     let sentPayload: Record<string, unknown> | null = null;
@@ -51,7 +52,7 @@ test.describe('admin new provider page', () => {
       await route.continue();
     });
 
-    await page.getByLabel(/Airline name/).fill(`  FE44 Air ${suffix}  `);
+    await page.getByLabel(/Airline name/).fill(`  ${name}  `);
     const codeInput = page.getByLabel(/Airline code/);
     await codeInput.fill(code);
     await expect(codeInput).toHaveValue(code.toUpperCase());
@@ -63,11 +64,11 @@ test.describe('admin new provider page', () => {
     await submitBtn.dblclick();
 
     await expect(
-      page.getByRole('heading', { name: `FE44 Air ${suffix} created` }),
+      page.getByRole('heading', { name: `${name} created`, exact: true }),
     ).toBeVisible();
     expect(postCalls).toBe(1);
     expect(sentPayload).toEqual({
-      name: `FE44 Air ${suffix}`,
+      name,
       code: code.toUpperCase(),
     });
 
@@ -84,10 +85,11 @@ test.describe('admin new provider page', () => {
     ).toHaveAttribute('href', '/admin/providers');
   });
 
-  test('creates a hotel without countryCode or starRating when not rated', async ({
+  test('creates a hotel with a maximum-length unbroken name without countryCode or starRating when not rated', async ({
     page,
   }) => {
     const suffix = crypto.randomUUID().slice(0, 6);
+    const name = `${'W'.repeat(144)}${suffix}`;
     let sentPayload: Record<string, unknown> | null = null;
     let createdId = '';
 
@@ -108,7 +110,7 @@ test.describe('admin new provider page', () => {
       page.getByLabel('City').locator('option', { hasText: 'Cairo (Egypt)' }),
     ).toHaveCount(1);
 
-    await page.getByLabel(/Hotel name/).fill(`  FE44 Hotel ${suffix}  `);
+    await page.getByLabel(/Hotel name/).fill(`  ${name}  `);
     await page.getByLabel(/Address/).fill('  15 Zamalek St  ');
     await page.getByLabel('City').selectOption('cairo');
 
@@ -117,10 +119,10 @@ test.describe('admin new provider page', () => {
       .click();
 
     await expect(
-      page.getByRole('heading', { name: `FE44 Hotel ${suffix} created` }),
+      page.getByRole('heading', { name: `${name} created`, exact: true }),
     ).toBeVisible();
     expect(sentPayload).toEqual({
-      name: `FE44 Hotel ${suffix}`,
+      name,
       address: '15 Zamalek St',
       cityId: 'cairo',
     });
