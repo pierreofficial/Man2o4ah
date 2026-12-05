@@ -121,6 +121,8 @@ Be ready to explain each choice in the oral defense: public, rarely changing con
 - `Countdown` from `holdExpiresAt` on payment pages.
 - Toasts for success and failure feedback (GEN-16). Notification bell with unread count in the header (GEN-01).
 - Flight times always rendered with the airport's `timeZone` (GEN-06).
+- Money, dates, times and durations are formatted by `lib/format.ts` (`docs/DECISIONS.md` §24): `formatMoney` needs the currency the API returned and converts nothing; `formatDate` is for `YYYY-MM-DD` (UTC); functions that format an instant never use the runtime's zone: airport times pass the airport's `timeZone`, and `formatDateTime` defaults to `APP_TIME_ZONE` (`Africa/Cairo`, labelled "Cairo time"). Don't add another `Intl` date or money formatter in a page.
+- Show amounts with `Price` (`components/money/price.tsx`), flight times with `FlightTime` and durations with `Duration` (`components/time/`); `Duration` takes the two instants, not minutes. All three render on the server.
 - Images (GEN-08): uploads go through `ImageUploader` + `uploadFile` (`lib/api/upload.ts`: field `file`, one image per request, progress, same 401 refresh as `apiFetch`); the parent refreshes its list after each upload or removal (`router.refresh()`). Show images with `ImageGallery`.
 
 ## 9. Styling and DESIGN.md

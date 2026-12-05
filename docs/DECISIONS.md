@@ -270,6 +270,18 @@ Team: Kareem Sayed Ahmed (leader), Pierre Remon Raafat, Mostafa Elsahy, Aisha Al
 - The scope is the existing favourites collection and its two declared indexes, the missing schema/index regression registration and diagrams, and the existing plain-view `HotelsService.getPublicViewsByIds` / `ItinerariesService.getPublicViewsByIds` contracts and aligned fakes/tests. Hotels remains Pierre's module, Itineraries remains Mokhtar's, and favourites belongs to Mostafa's package 7.
 - Favourites may call only Hotels and Itineraries services for public summaries; it never reads their collections. No new runtime behavior or unrelated model choices are authorized. PR #330 still requires normal CI and team-leader review.
 
+## 24. Display of money and time (frontend)
+
+Decided by the team leader in FE-64. The helpers are in `frontend/src/lib/format.ts`; pages use them (or `Price`, `FlightTime` and `Duration`) instead of formatting on their own.
+
+- **Money:** every amount is formatted from integer minor units in the currency the API returns with it, using that currency's ISO digits (a test checks them against the seeded currencies). There is no default currency.
+- **No conversion in the frontend:** no exchange rates, currency cookie or currency picker. Conversion is the backend's job (booking prices at hold time, §23; itinerary budgets, ITN-18).
+- **Flight times** are shown in each airport's own time zone (GEN-06), never the viewer's.
+- **Durations** are computed from the two UTC instants, never from local clock times.
+- **Other timestamps** (created at, audit time, notification time) use one zone, `Africa/Cairo`, so the server and the browser render the same text. Wherever a traveller reads them the page says "Cairo time"; an admin table may say it once above the table.
+- **Calendar dates** (`YYYY-MM-DD`) are formatted in UTC.
+- **Locale:** `'en'`.
+
 ## Open items to discuss
 
 **Priority: answer these first** (raised in Aisha's ACC-01 PR #126, merged as is on 15 Nov):
