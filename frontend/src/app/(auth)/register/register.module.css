@@ -1,0 +1,41 @@
+/* Page shell, box, form and switch line come from the login page (same auth recipe, DESIGN.md section 16). */
+
+/* Password rule hints under the password field. */
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: calc(var(--space-2) * -1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Text stays ink-mute / ink-soft on surface (DESIGN.md section 3.2); the icon shape and hidden text carry the state. */
+.rule {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--color-ink-mute);
+}
+
+.rule[data-met='true'] {
+  color: var(--color-ink-soft);
+}
+
+.ruleIcon {
+  display: inline-flex;
+  flex: none;
+  padding-top: 2px;
+}
+
+/* A check icon is a non-text graphic: success-700 on surface passes 3:1 (DESIGN.md section 3.2). */
+.rule[data-met='true'] .ruleIcon {
+  color: var(--color-success-700);
+}
+
+/* The Terms link sits inside the consent sentence: keep it inline so the label wraps as text.
+   Inline links in a sentence are exempt from the target-size minimum (WCAG 2.5.8). */
+a.termsLink {
+  display: inline;
+  min-height: 0;
+}
