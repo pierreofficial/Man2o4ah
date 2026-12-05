@@ -95,6 +95,10 @@ export function reportTargetLabel(targetType: ReportTargetType): string {
   }
 }
 
+export function hasStaticPublicPage(targetType: ReportTargetType): boolean {
+  return targetType === 'post' || targetType === 'itinerary';
+}
+
 export function reportTargetTitle(targetType: ReportTargetType): string {
   switch (targetType) {
     case 'post':

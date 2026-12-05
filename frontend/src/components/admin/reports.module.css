@@ -185,11 +185,38 @@
   color: var(--color-ink-mute);
 }
 
+.actionsArea {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
+}
+
+.refreshWarning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-warning-700);
+  border-radius: var(--radius-control);
+  background: var(--color-warning-50);
+  color: var(--color-ink);
+  min-width: 0;
+}
+
+.refreshWarningText {
+  margin: 0;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+  flex: 1 1 220px;
 }
 
 .paginationWrap {
