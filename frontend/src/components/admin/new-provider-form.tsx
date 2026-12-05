@@ -57,8 +57,11 @@ function CreatedSuccessPanel({ created }: { created: CreatedProvider }) {
         <span className={styles.successIcon}>
           <Icon icon={CheckCircle2} size={24} />
         </span>
-        <div>
-          <h2 id="created-heading" className="type-section-title">
+        <div className={styles.successText}>
+          <h2
+            id="created-heading"
+            className={`${styles.successTitle} type-section-title`}
+          >
             {created.name} created
           </h2>
           <p className={`${styles.subtitle} type-body-sm`}>

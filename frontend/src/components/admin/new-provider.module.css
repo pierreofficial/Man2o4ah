@@ -78,6 +78,14 @@
   min-width: 0;
 }
 
+.successText {
+  min-width: 0;
+}
+
+.successTitle {
+  overflow-wrap: anywhere;
+}
+
 .successIcon {
   display: inline-flex;
   align-items: center;
