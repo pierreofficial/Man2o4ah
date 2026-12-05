@@ -1,5 +1,13 @@
+import type { Page } from '@playwright/test';
 import type { Schemas } from '../../src/lib/api/types';
 import { expect, test } from '../support/fixtures';
+
+async function gotoProviders(page: Page, url = '/admin/providers') {
+  await page.goto(url);
+  await expect(
+    page.getByRole('form', { name: 'Filter providers' }),
+  ).toHaveAttribute('data-hydrated', 'true');
+}
 
 test.describe('admin providers page', () => {
   test.use({ role: 'admin' });
@@ -36,7 +44,7 @@ test.describe('admin providers page', () => {
     }
 
     // Verify header create links & both types listed
-    await page.goto('/admin/providers');
+    await gotoProviders(page);
     await expect(
       page.getByRole('heading', { name: 'Providers', exact: true }),
     ).toBeVisible();
@@ -119,7 +127,8 @@ test.describe('admin providers page', () => {
     ).toHaveCount(1);
 
     // Out-of-range page redirects to last valid page preserving filters
-    await page.goto(
+    await gotoProviders(
+      page,
       `/admin/providers?type=hotel&q=${encodeURIComponent(hotelPrefix)}&page=99`,
     );
     await expect(page).toHaveURL(
@@ -193,7 +202,7 @@ test.describe('admin providers page', () => {
     );
     expect(deactivateRes.status(), await deactivateRes.text()).toBe(204);
 
-    await page.goto('/admin/providers');
+    await gotoProviders(page);
     const typeSelect = page.getByLabel('Type');
     const statusSelect = page.getByLabel('Status');
     const searchInput = page.getByLabel('Search');
@@ -263,7 +272,8 @@ test.describe('admin providers page', () => {
     await expect(searchInput).toHaveValue('');
 
     // Direct URL load prefills Type, Status, and Search
-    await page.goto(
+    await gotoProviders(
+      page,
       `/admin/providers?${new URLSearchParams({ type: 'airline', status: 'inactive', q: airlineName }).toString()}`,
     );
     await expect(typeSelect).toHaveValue('airline');
@@ -277,7 +287,7 @@ test.describe('admin providers page', () => {
   test('validates q max length (100 allowed, >100 shows inline error tied with aria-describedby without navigating)', async ({
     page,
   }) => {
-    await page.goto('/admin/providers');
+    await gotoProviders(page);
 
     let providerNavRequests = 0;
     page.on('request', (req) => {
