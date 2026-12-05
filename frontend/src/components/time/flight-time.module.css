@@ -1,0 +1,9 @@
+.time {
+  position: relative;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+}
+
+.meta {
+  color: var(--color-ink-mute);
+}
