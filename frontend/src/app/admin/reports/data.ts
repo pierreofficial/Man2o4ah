@@ -83,8 +83,20 @@ async function resolveTargetPreview(
     };
   }
 
+  if (report.targetType === 'comment') {
+    return {
+      contentPreview: 'Preview not available for comments',
+    };
+  }
+
+  if (report.targetType === 'review') {
+    return {
+      contentPreview: 'Preview not available for reviews',
+    };
+  }
+
   return {
-    contentPreview: `Preview unavailable for ${label} (${report.targetId})`,
+    contentPreview: `Preview unavailable for ${label}`,
   };
 }
 
