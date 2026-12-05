@@ -68,7 +68,7 @@ test.describe('admin providers page', () => {
     await page.getByLabel('Status').selectOption('active');
     await expect(page).toHaveURL('/admin/providers?type=airline&status=active');
     await page.getByLabel('Search').fill(airlineName);
-    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
 
     await expect(page).toHaveURL(
       `/admin/providers?${new URLSearchParams({ type: 'airline', status: 'active', q: airlineName }).toString()}`,
@@ -89,7 +89,7 @@ test.describe('admin providers page', () => {
 
     // Filtered empty state -> Clear filters link
     await page.getByLabel('Search').fill('NoSuchProviderXYZ999');
-    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(
       page.getByRole('heading', { name: 'No matching providers', exact: true }),
     ).toBeVisible();
@@ -102,7 +102,7 @@ test.describe('admin providers page', () => {
     await page.getByLabel('Type').selectOption('hotel');
     await expect(page).toHaveURL('/admin/providers?type=hotel');
     await page.getByLabel('Search').fill(hotelPrefix);
-    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page).toHaveURL(
       `/admin/providers?type=hotel&q=${encodeURIComponent(hotelPrefix)}`,
     );
@@ -245,7 +245,7 @@ test.describe('admin providers page', () => {
     await page.getByRole('button', { name: 'Clear', exact: true }).click();
     await expect(page).toHaveURL('/admin/providers');
     await searchInput.fill('   \t  ');
-    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page).toHaveURL('/admin/providers');
     await expect(searchInput).toHaveValue('');
 
@@ -255,7 +255,7 @@ test.describe('admin providers page', () => {
     await statusSelect.selectOption('active');
     await expect(page).toHaveURL('/admin/providers?type=hotel&status=active');
     await searchInput.fill(hotelName);
-    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
     const hotelFilterUrl = `/admin/providers?${new URLSearchParams({ type: 'hotel', status: 'active', q: hotelName }).toString()}`;
     await expect(page).toHaveURL(hotelFilterUrl);
 
@@ -288,12 +288,12 @@ test.describe('admin providers page', () => {
 
     await typeSelect.selectOption('all');
     await expect(page).toHaveURL(
-      `/admin/providers?status=inactive&q=${encodeURIComponent(airlineName)}`,
+      `/admin/providers?${new URLSearchParams({ status: 'inactive', q: airlineName })}`,
     );
     await expect(searchInput).toHaveValue(airlineName);
     await statusSelect.selectOption('all');
     await expect(page).toHaveURL(
-      `/admin/providers?q=${encodeURIComponent(airlineName)}`,
+      `/admin/providers?${new URLSearchParams({ q: airlineName })}`,
     );
     await expect(searchInput).toHaveValue(airlineName);
   });
@@ -313,7 +313,7 @@ test.describe('admin providers page', () => {
 
     const searchInput = page.getByLabel('Search');
     await searchInput.fill('a'.repeat(101));
-    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
 
     const errorAlert = page.locator('p[role="alert"]', {
       hasText: 'Search must be 100 characters or fewer.',
@@ -334,7 +334,7 @@ test.describe('admin providers page', () => {
     // Exact 100 characters submits cleanly
     const exact100 = 'a'.repeat(100);
     await searchInput.fill(exact100);
-    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(errorAlert).toHaveCount(0);
     await expect(page).toHaveURL(`/admin/providers?q=${exact100}`);
     expect(providerNavRequests).toBe(1);

@@ -39,6 +39,7 @@ const STATUS_OPTIONS = [
 
 const emptySubscribe = () => () => {};
 
+/** Selects apply immediately; text search submits on Enter or Search. */
 export function ProvidersFilters({ type, status, q }: ProvidersFiltersProps) {
   const router = useRouter();
   const hydrated = useSyncExternalStore(
@@ -95,10 +96,12 @@ export function ProvidersFilters({ type, status, q }: ProvidersFiltersProps) {
     router.push('/admin/providers');
   };
 
+  const applyFilters = handleSubmit(onSubmit);
+
   return (
     <form
       className={styles.filtersForm}
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={applyFilters}
       noValidate
       aria-label="Filter providers"
       data-hydrated={hydrated ? 'true' : undefined}
@@ -108,7 +111,7 @@ export function ProvidersFilters({ type, status, q }: ProvidersFiltersProps) {
           label="Type"
           options={TYPE_OPTIONS}
           error={errors.type?.message}
-          {...register('type')}
+          {...register('type', { onChange: applyFilters })}
         />
       </div>
       <div className={styles.filterField}>
@@ -116,7 +119,7 @@ export function ProvidersFilters({ type, status, q }: ProvidersFiltersProps) {
           label="Status"
           options={STATUS_OPTIONS}
           error={errors.status?.message}
-          {...register('status')}
+          {...register('status', { onChange: applyFilters })}
         />
       </div>
       <div className={styles.searchField}>
@@ -129,7 +132,7 @@ export function ProvidersFilters({ type, status, q }: ProvidersFiltersProps) {
       </div>
       <div className={styles.filterActions}>
         <Button type="submit" variant="primary">
-          Apply
+          Search
         </Button>
         <Button type="button" variant="secondary" onClick={handleClear}>
           Clear
