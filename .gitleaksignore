@@ -1,0 +1,3 @@
+# Public dummy password for an ephemeral, in-memory FE-43 browser-test account.
+# Exact historical finding only; no file, password value, or scanner rule is exempted.
+34e2158e5f863fc81155f035a7320b73860a9bdc:frontend/e2e/pages/providers.spec.ts:generic-api-key:361

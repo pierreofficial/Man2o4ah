@@ -12333,3 +12333,98 @@ These come from the real `POST /api/auth/login` response and are correct behavio
 How the output was used:
 frontend/e2e/support/console.ts, frontend/e2e/support/fixtures.ts, frontend/e2e/pages/console-gate.spec.ts on test/FE-82-expected-network-errors (commit 2c4f0ad), PR #351 for Kareem; the FE-11 side is logged on feature/FE-11-login-page.
 ================================================
+================================================
+Date: 2026-12-05
+Student: Aisha
+Tool: Claude Code
+Related Requirement: FE-12
+
+Prompt:
+Implement GitHub issue #252 "FE-12: Create account page" in pierreofficial/Man2o4ah. Work end to end without asking me anything. Follow the decision rules below wherever something is unclear.
+
+## 0. Read first
+- The project rules: `docs/ai/skills/travel-platform/` (especially `frontend.md`: forms in §7, the access/role rules in §5), `DESIGN.md`, and any CONTRIBUTING / PR template. If they conflict with this prompt, the project rules win.
+- The conventions: `git log --oneline -20 origin/develop` (commit format), `gh pr list --state merged --limit 10` (PR body format; merged PRs use no labels, assignee or milestone), and the `ai-prompts/aisha.txt` format.
+- How FE-11 (PR #350) was finally built: the login form, `lib/validation/auth.ts`, how guest-only access is handled, how `safeNext` is used, and how its e2e tests use the FE-82 fixture and `expectedNetworkErrors` (#351). Reuse the same patterns.
+- The backend registration rules: find the backend validator/DTO for `POST /api/auth/register` (name, email, password: length incl. max 72, character rules) and its error response shape and codes (validation errors, duplicate email). The frontend must mirror these exactly. Don't invent rules.
+
+## 1. Dependency gate (the ticket says a ticket starts only once its dependencies are merged)
+Check that #239 (FE-81), #240 (FE-82), #292 (FE-52) and #251 (FE-11, PR #350) are all merged into `develop` (`gh pr view 350 --json state,mergedAt`, and similarly for the others). Also check #351 (the `expectedNetworkErrors` fixture option).
+- If FE-11/#350 or any foundation ticket is NOT merged: stop. Create no branch. Report which dependency is open. Nothing else.
+- If #351 is not merged but everything else is: continue. The duplicate-email test will wait on it (see step 5).
+
+## 2. Branch
+- `git status` must be clean; if it isn't, stop and report.
+- `git fetch origin && git checkout develop && git pull origin develop`
+- `git checkout -b feature/FE-12-register-page`
+- In `frontend/`, run `npm ci`. If it fails only because of the private-mirror entries in the lockfile, run `npm ci --allow-remote=all` on that single command. Don't change npm config.
+
+## 3. Scope rules
+FE-12 may change only these:
+- `frontend/src/app/(auth)/register/**`
+- `frontend/src/lib/validation/auth.ts`: add the register schema and password rules next to the login schema
+- `frontend/e2e/pages/register.spec.ts`
+- `docs/screenshots/fe-12/**`
+- `ai-prompts/aisha.txt`
+- the route/access entries FE-81 designed for page tickets to fill in, only if other merged page PRs (such as FE-11) edited them the same way
+Do NOT change: `package.json`/lockfile (react-hook-form, zod and @hookform/resolvers already come with FE-11; add nothing), `proxy.ts`/middleware, the shared auth client, the toast system, form components, the FE-82 fixture, CI, or lint/ts/playwright config. If a shared component is missing something you need, compose it inside the register folder instead of editing the shared one.
+
+## 4. Build
+Route `/register?next`. Guests only, handled exactly the way FE-11 handles `/login`. Static shell + client form.
+
+Form (react-hook-form + zodResolver, per `frontend.md` §7):
+- Name, email, password, and a required "I agree to the Terms and Privacy Policy" checkbox. The text links to `/legal` (P49). The checkbox's label must stay clickable and accessible.
+- Password rule hints shown live under the field, built from the SAME rule definitions as the zod schema (one source of truth), mirroring the backend, max 72. Each hint shows met/unmet state by more than colour (an icon plus text), and changes are announced politely (aria-live="polite"; don't announce on every keystroke if that's noisy, follow the existing a11y pattern).
+- Labelled inputs, `aria-describedby` linking errors and hints, `aria-invalid` on errors, autocomplete set to `name`, `email` and `new-password`.
+- Submit disabled while pending. Entered values kept on error (the password may be kept or cleared; follow the FE-11 pattern).
+
+Submit → `POST /api/auth/register` through the existing API client:
+- Field errors from the API map under their fields (`setError`). The duplicate email error goes under the email field. Unknown errors go to a form-level banner, as FE-11 does.
+- On success: NO auto-login. Don't call login, and don't store or set any session. Show the toast "Account created, please log in" with the shared toast system, then navigate to `/login`, keeping `next` only if `safeNext` accepts it (`/login?next=<encoded>`); otherwise go to plain `/login`. Make sure the toast survives the navigation (check how the toast provider is mounted).
+- A "Log in" link (P11) that also keeps a safe `next`.
+
+## 5. Tests
+Component (Vitest + Testing Library), next to the page:
+- Password rule hints update as you type: each rule flips met/unmet, including the 72-character max.
+- API field errors appear under the right fields, including duplicate email.
+- The checkbox is required; submit is disabled while pending.
+- On success, the toast is triggered and the router goes to `/login?next=…`; an unsafe `next` is dropped.
+
+Playwright `frontend/e2e/pages/register.spec.ts` (shared FE-82 fixture, same style as `login.spec.ts`):
+- Register a unique new user → land on `/login` with `next` kept, the toast is visible, and no session was created (check cookies or storage, not a browser call to `/auth/me`, so no 401 is produced).
+- The duplicate-email error appears under the email field. The backend's expected 4xx response for this goes through `expectedNetworkErrors`, matching the exact URL `/api/auth/register` and the actual status only. Every other console error must still fail. Do the same for any other test that deliberately triggers an API validation error.
+- An unsafe `next` is not kept.
+- Use unique emails per run, so tests are repeatable and never touch the shared role accounts.
+Don't use `.skip`/`.only`, and don't weaken assertions.
+
+## 6. Verify and self-review
+- From `frontend/`, run `npm run verify` plus the full Playwright suite as the repo runs it. All must pass, including the shared checks (overflow at 375/768/1280, axe with no serious/critical issues, no console errors).
+- Take screenshots into `docs/screenshots/fe-12/` at 375, 768 and 1280 px: the default state, hints partly met, a field error, and the duplicate email error.
+- Before pushing, review the diff against this checklist and fix anything that fails:
+  - every "Expected output", "UI" and "Tests" bullet in #252
+  - `frontend.md` (especially §5 and §7) and `DESIGN.md`
+  - nothing outside the scope list in step 3 changed (`git diff --stat origin/develop`)
+  - the frontend rules mirror the backend validator exactly
+
+## 7. Commit, update, push, PR
+- Add this prompt to `ai-prompts/aisha.txt` in the existing format.
+- Use small logical commits with the repo's commit convention.
+- `git fetch origin && git merge origin/develop` (or rebase, per convention). Keep every prompt-log entry when resolving conflicts. Re-run step 6 checks.
+- `git push -u origin feature/FE-12-register-page`
+- `gh pr create --base develop --head feature/FE-12-register-page --title "FE-12: Create account page" --body-file <file>`. Follow the PR template if one exists. The body includes:
+  - `Closes #252`
+  - a summary; requirement ACC-01
+  - where the password rules come from (the backend file) and how hints and schema share them
+  - the no-auto-login behaviour and how `next` is kept safely
+  - test results with commands, and screenshots
+  - "Unblocks #307 (WIRE-01)"
+  - "Depends on #351" if that's still open
+  No labels, assignee or milestone.
+- Open it as ready only if `Frontend` and `ci-ok` are green on the exact head. Otherwise open it as a draft (`--draft`) with a "Blocked by" section at the top listing exactly which checks fail and why (for example, the duplicate-email test waiting on #351). Don't @-mention anyone unless a reviewer decision is truly needed.
+
+## 8. Report
+Reply with: the PR URL, head SHA, draft or ready, CI status, the files changed, test results, and anything still waiting (with the PR/issue it waits on).
+
+How the output was used:
+On feature/FE-12-register-page: frontend/src/app/(auth)/register/** (page, form, password rules, helpers, CSS and tests), frontend/src/lib/validation/auth.ts, frontend/e2e/pages/register.spec.ts and docs/screenshots/fe-12 (commits 266b30a, 79867db, 92c19ae, 5088129), plus this log entry.
+================================================
