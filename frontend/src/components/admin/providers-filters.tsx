@@ -1,12 +1,18 @@
 'use client';
 
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useEffect } from 'react';
+import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { SelectField } from '@/components/ui/select-field';
 import { TextField } from '@/components/ui/text-field';
 import {
-  MAX_QUERY_LENGTH,
+  providerFilterSchema,
+  type ProviderFilterFormInput,
+  type ProviderFilterValues,
+} from '@/lib/validation/providers';
+import {
   providersHref,
   type ProviderStatusFilter,
   type ProviderTypeFilter,
@@ -20,80 +26,91 @@ export type ProvidersFiltersProps = {
 };
 
 const TYPE_OPTIONS = [
-  { value: '', label: 'All types' },
+  { value: 'all', label: 'All types' },
   { value: 'airline', label: 'Airlines' },
   { value: 'hotel', label: 'Hotels' },
 ];
 
 const STATUS_OPTIONS = [
-  { value: '', label: 'All statuses' },
+  { value: 'all', label: 'All statuses' },
   { value: 'active', label: 'Active' },
   { value: 'inactive', label: 'Inactive' },
 ];
 
 export function ProvidersFilters({ type, status, q }: ProvidersFiltersProps) {
   const router = useRouter();
-  const [selectedType, setSelectedType] = useState<string>(type ?? '');
-  const [selectedStatus, setSelectedStatus] = useState<string>(status ?? '');
-  const [searchText, setSearchText] = useState<string>(q ?? '');
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<ProviderFilterFormInput, unknown, ProviderFilterValues>({
+    resolver: zodResolver(providerFilterSchema),
+    defaultValues: {
+      type: type ?? 'all',
+      status: status ?? 'all',
+      q: q ?? '',
+    },
+  });
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const trimmedQ = searchText.trim();
+  useEffect(() => {
+    reset({
+      type: type ?? 'all',
+      status: status ?? 'all',
+      q: q ?? '',
+    });
+  }, [reset, type, status, q]);
+
+  const onSubmit = (values: ProviderFilterValues) => {
+    reset({
+      type: values.type,
+      status: values.status,
+      q: values.q ?? '',
+    });
     router.push(
       providersHref({
-        type:
-          selectedType === 'airline' || selectedType === 'hotel'
-            ? selectedType
-            : undefined,
-        status:
-          selectedStatus === 'active' || selectedStatus === 'inactive'
-            ? selectedStatus
-            : undefined,
-        q: trimmedQ
-          ? Array.from(trimmedQ).slice(0, MAX_QUERY_LENGTH).join('')
-          : undefined,
+        type: values.type === 'all' ? undefined : values.type,
+        status: values.status === 'all' ? undefined : values.status,
+        q: values.q,
         page: 1,
       }),
     );
   };
 
   const handleClear = () => {
-    setSelectedType('');
-    setSelectedStatus('');
-    setSearchText('');
+    reset({ type: 'all', status: 'all', q: '' });
     router.push('/admin/providers');
   };
 
   return (
     <form
       className={styles.filtersForm}
-      onSubmit={handleSubmit}
+      onSubmit={handleSubmit(onSubmit)}
+      noValidate
       aria-label="Filter providers"
     >
       <div className={styles.filterField}>
         <SelectField
           label="Type"
           options={TYPE_OPTIONS}
-          value={selectedType}
-          onChange={(e) => setSelectedType(e.target.value)}
+          error={errors.type?.message}
+          {...register('type')}
         />
       </div>
       <div className={styles.filterField}>
         <SelectField
           label="Status"
           options={STATUS_OPTIONS}
-          value={selectedStatus}
-          onChange={(e) => setSelectedStatus(e.target.value)}
+          error={errors.status?.message}
+          {...register('status')}
         />
       </div>
       <div className={styles.searchField}>
         <TextField
           label="Search"
-          value={searchText}
-          maxLength={MAX_QUERY_LENGTH}
           placeholder="Name or airline code"
-          onChange={(e) => setSearchText(e.target.value)}
+          error={errors.q?.message}
+          {...register('q')}
         />
       </div>
       <div className={styles.filterActions}>

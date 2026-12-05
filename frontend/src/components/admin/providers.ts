@@ -1,7 +1,7 @@
 import type { Schemas } from '@/lib/api/types';
+import { MAX_PROVIDER_QUERY_LENGTH } from '@/lib/validation/providers';
 
 export const PAGE_SIZE = 10;
-export const MAX_QUERY_LENGTH = 100;
 
 export type ProviderTypeFilter = 'airline' | 'hotel';
 export type ProviderStatusFilter = 'active' | 'inactive';
@@ -35,7 +35,7 @@ export function parseProvidersQuery(
   if (typeof rawQ === 'string') {
     const trimmed = rawQ.trim();
     if (trimmed.length > 0) {
-      q = Array.from(trimmed).slice(0, MAX_QUERY_LENGTH).join('');
+      q = Array.from(trimmed).slice(0, MAX_PROVIDER_QUERY_LENGTH).join('');
     }
   }
 
