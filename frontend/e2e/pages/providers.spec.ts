@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { Schemas } from '../../src/lib/api/types';
+import { TestApi } from '../support/api';
 import { expect, test } from '../support/fixtures';
 
 async function gotoProviders(page: Page, url = '/admin/providers') {
@@ -63,7 +64,9 @@ test.describe('admin providers page', () => {
 
     // Filter to our airline by type + status + q
     await page.getByLabel('Type').selectOption('airline');
+    await expect(page).toHaveURL('/admin/providers?type=airline');
     await page.getByLabel('Status').selectOption('active');
+    await expect(page).toHaveURL('/admin/providers?type=airline&status=active');
     await page.getByLabel('Search').fill(airlineName);
     await page.getByRole('button', { name: 'Apply', exact: true }).click();
 
@@ -97,6 +100,7 @@ test.describe('admin providers page', () => {
 
     // Filter to our 11 hotels -> pagination page 1 (10 rows), page 2 (1 row), out-of-range redirect
     await page.getByLabel('Type').selectOption('hotel');
+    await expect(page).toHaveURL('/admin/providers?type=hotel');
     await page.getByLabel('Search').fill(hotelPrefix);
     await page.getByRole('button', { name: 'Apply', exact: true }).click();
     await expect(page).toHaveURL(
@@ -149,7 +153,6 @@ test.describe('admin providers page', () => {
 
     // Changing filter from page 2 resets URL back to page 1
     await page.getByLabel('Status').selectOption('active');
-    await page.getByRole('button', { name: 'Apply', exact: true }).click();
     await expect(page).toHaveURL(
       `/admin/providers?type=hotel&status=active&q=${encodeURIComponent(hotelPrefix)}`,
     );
@@ -209,7 +212,6 @@ test.describe('admin providers page', () => {
 
     // Type select alone
     await typeSelect.selectOption('hotel');
-    await page.getByRole('button', { name: 'Apply', exact: true }).click();
     await expect(page).toHaveURL('/admin/providers?type=hotel');
     await expect(typeSelect).toHaveValue('hotel');
     await expect(statusSelect).toHaveValue('all');
@@ -224,7 +226,6 @@ test.describe('admin providers page', () => {
 
     // Status select alone + Enter submit with whitespace-padded Search
     await statusSelect.selectOption('inactive');
-    await page.getByRole('button', { name: 'Apply', exact: true }).click();
     await expect(page).toHaveURL('/admin/providers?status=inactive');
 
     await searchInput.fill(`   ${prefix}   `);
@@ -250,7 +251,9 @@ test.describe('admin providers page', () => {
 
     // Combined submit -> Clear -> browser back/forward keeps fields synced
     await typeSelect.selectOption('hotel');
+    await expect(page).toHaveURL('/admin/providers?type=hotel');
     await statusSelect.selectOption('active');
+    await expect(page).toHaveURL('/admin/providers?type=hotel&status=active');
     await searchInput.fill(hotelName);
     await page.getByRole('button', { name: 'Apply', exact: true }).click();
     const hotelFilterUrl = `/admin/providers?${new URLSearchParams({ type: 'hotel', status: 'active', q: hotelName }).toString()}`;
@@ -282,6 +285,17 @@ test.describe('admin providers page', () => {
     await expect(
       page.getByRole('row').filter({ hasText: airlineName }),
     ).toContainText('Inactive');
+
+    await typeSelect.selectOption('all');
+    await expect(page).toHaveURL(
+      `/admin/providers?status=inactive&q=${encodeURIComponent(airlineName)}`,
+    );
+    await expect(searchInput).toHaveValue(airlineName);
+    await statusSelect.selectOption('all');
+    await expect(page).toHaveURL(
+      `/admin/providers?q=${encodeURIComponent(airlineName)}`,
+    );
+    await expect(searchInput).toHaveValue(airlineName);
   });
 
   test('validates q max length (100 allowed, >100 shows inline error tied with aria-describedby without navigating)', async ({
@@ -329,6 +343,7 @@ test.describe('admin providers page', () => {
   test('deactivates on confirm (single PATCH on double-click) and reactivates without dialog', async ({
     page,
     request,
+    playwright,
   }) => {
     const hotelName = `FE43 Toggle ${crypto.randomUUID().slice(0, 8)}`;
     const createRes = await request.post('/api/hotels', {
@@ -341,6 +356,76 @@ test.describe('admin providers page', () => {
     expect(createRes.status(), await createRes.text()).toBe(201);
     const hotel =
       (await createRes.json()) as Schemas['HotelProfileResponseDto'];
+
+    const email = `fe43-${crypto.randomUUID()}@example.com`;
+    const temporaryPassword = 'Temporary12345';
+    const password = 'Moderator12345';
+    const moderatorRes = await request.post('/api/admin/moderators', {
+      data: {
+        name: 'FE43 Search Moderator',
+        email,
+        role: 'hotel_moderator',
+        providerId: hotel._id,
+        temporaryPassword,
+      },
+    });
+    expect(moderatorRes.status(), await moderatorRes.text()).toBe(201);
+
+    const checkIn = new Date(Date.now() + 90 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const checkOut = new Date(Date.now() + 91 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const moderator = await playwright.request.newContext({
+      baseURL: 'http://localhost:3000',
+    });
+    try {
+      const login = await moderator.post('/api/auth/login', {
+        data: { email, password: temporaryPassword },
+      });
+      expect(login.status(), await login.text()).toBe(200);
+      const change = await moderator.patch('/api/auth/change-password', {
+        data: { currentPassword: temporaryPassword, newPassword: password },
+      });
+      expect(change.status(), await change.text()).toBe(204);
+      const relogin = await moderator.post('/api/auth/login', {
+        data: { email, password },
+      });
+      expect(relogin.status(), await relogin.text()).toBe(200);
+      const api = new TestApi(moderator);
+      const room = await api.createRoom(hotel._id, {
+        name: 'Searchable room',
+        type: 'Double',
+        beds: 1,
+        maxOccupancy: 2,
+        pricePerNightMinor: 19001,
+      });
+      await api.setAvailability(hotel._id, room._id, [
+        { fromDate: checkIn, toDate: checkIn },
+      ]);
+    } finally {
+      await moderator.dispose();
+    }
+
+    const searchUrl = `/api/hotels/search?${new URLSearchParams({
+      cityId: 'cairo',
+      checkIn,
+      checkOut,
+      guests: '1',
+      rooms: '1',
+      minPrice: '19001',
+      maxPrice: '19001',
+      limit: '50',
+    })}`;
+    const searchHotelIds = async () => {
+      const res = await request.get(searchUrl);
+      expect(res.status(), await res.text()).toBe(200);
+      const result =
+        (await res.json()) as Schemas['PaginatedHotelSearchResponseDto'];
+      return result.items.map((item) => item._id);
+    };
+    expect(await searchHotelIds()).toContain(hotel._id);
 
     await page.goto(
       `/admin/providers?type=hotel&q=${encodeURIComponent(hotelName)}`,
@@ -358,6 +443,7 @@ test.describe('admin providers page', () => {
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toBeHidden();
     await expect(row).toContainText('Active');
+    expect(await searchHotelIds()).toContain(hotel._id);
 
     // Confirm deactivate sends exactly one PATCH even on double click
     let deactivateCalls = 0;
@@ -381,12 +467,14 @@ test.describe('admin providers page', () => {
     await expect(page.getByText(`${hotelName} deactivated`)).toBeVisible();
     await expect(row).toContainText('Inactive');
     expect(deactivateCalls).toBe(1);
+    expect(await searchHotelIds()).not.toContain(hotel._id);
 
     // Reactivate needs no confirmation dialog
     await row.getByRole('button', { name: `Reactivate ${hotelName}` }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByText(`${hotelName} reactivated`)).toBeVisible();
     await expect(row).toContainText('Active');
+    expect(await searchHotelIds()).toContain(hotel._id);
   });
 });
 
