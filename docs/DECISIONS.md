@@ -110,7 +110,7 @@ Infrastructure (not domain modules):
 
 ## 9. Data conventions (from the data model)
 
-- **Money:** integers in minor units (`priceMinor`). **Platform currency: USD** (PAY-04; to be confirmed in the team review).
+- **Money:** integers in minor units (`priceMinor`), always stored with their currency. **Currencies:** the TAs replaced PAY-04's single platform currency on 19 Nov 2026; see §23. Until the §23 tickets merge, flight and hotel prices, payments and refunds stay in USD.
 - **Money limits (stress finding S-04):** one priced unit (cabin seat, room night, extra bag) is at most 10,000,000 minor units ($100,000.00); one booking total is at most 99,999,999 (Stripe's per-charge maximum); a booking has at most 9 passengers (infants included) or 9 rooms; one itinerary amount is at most 1,000,000,000,000 in its own currency's minor units. Over a limit is a 400; a sum or product that is not a safe integer is a 400 too (`AmountOverflowError`). Existing data over a cap is not migrated; quoting it answers 400.
 - **Times:** instants in UTC; calendar dates stored as midnight UTC (`DateOnly`); "today" for date-only rules is the UTC date. Flight times are entered and shown in the airport's local time.
 - **Snapshots:** bookings copy prices and provider policies at hold time; refunds use the snapshot.
@@ -269,6 +269,17 @@ Team: Kareem Sayed Ahmed (leader), Pierre Remon Raafat, Mostafa Elsahy, Aisha Al
 - On 2026-12-01, Pierre (Hotels owner/requester) relayed Mostafa's (Community & Admin) and Mokhtar's (Itineraries) agreement to the repairs in PR #330 and confirmed Kareem's exception permitting completion of the frozen-model artifacts in that same PR, rather than a separate prerequisite. The requester's exact confirmation was: "Owner agreement and Kareem's same-PR model exception are confirmed; fix and record them". This records requester-relayed confirmation, not direct owner GitHub reviews or permission to merge.
 - The scope is the existing favourites collection and its two declared indexes, the missing schema/index regression registration and diagrams, and the existing plain-view `HotelsService.getPublicViewsByIds` / `ItinerariesService.getPublicViewsByIds` contracts and aligned fakes/tests. Hotels remains Pierre's module, Itineraries remains Mokhtar's, and favourites belongs to Mostafa's package 7.
 - Favourites may call only Hotels and Itineraries services for public summaries; it never reads their collections. No new runtime behavior or unrelated model choices are authorized. PR #330 still requires normal CI and team-leader review.
+
+## 23. Currencies (TA decision, replaces PAY-04's single currency)
+
+Decided by the course TAs on 19 Nov 2026 and recorded by the team leader. It replaces PAY-04's "single platform currency"; ITN-18's budget conversion is unchanged.
+
+- **Why (TA):** one fixed currency causes errors because exchange rates change all the time.
+- **Provider currency:** each airline and hotel sets its currency once (on the provider, not on each price and not on the moderator's account); every price of that provider is in it. If a provider changes its currency later, all its prices are converted at that day's rate after a warning that they may not match what was set; existing bookings keep their amounts.
+- **Every amount is stored as a number plus its currency** (minor units, as today).
+- **Each user pays in their chosen currency** (ACC-09 preferred currency). At hold time the price is converted into the user's currency with the exchange-rate service (ITN-18's cached daily rates) and saved in the booking together with the rate used; Stripe charges that amount in that currency, and refunds are made in the same currency. Any conversion done by the user's bank is outside the system. Stripe's Adaptive Pricing is not used (it doesn't support the PaymentIntents flow PAY-01 requires and picks the currency from the customer's location).
+- **A booking with segments in two currencies** (round trip with two airlines) gets one total, because each segment is converted into the user's currency.
+- **Status:** not implemented yet. Backend tickets (provider currency, conversion at hold time, charging and refunding in the booking currency) are still to be written. Until they merge, the system behaves as PAY-04 (USD), and pages show each amount in the currency the API returns, so the frontend needs no change when they land.
 
 ## Open items to discuss
 
