@@ -190,7 +190,9 @@ export function ReportButton({
       >
         <form
           noValidate
-          onSubmit={handleSubmit(onSubmit)}
+          onSubmit={(event) => {
+            void handleSubmit(onSubmit)(event);
+          }}
           className={styles.dialogForm}
         >
           <TextArea
