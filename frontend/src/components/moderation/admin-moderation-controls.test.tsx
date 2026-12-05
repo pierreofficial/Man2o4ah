@@ -76,8 +76,9 @@ describe('AdminModerationControls', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('disables Hide and displays Hidden when hidden prop is true', () => {
-    render(
+  it('marks Hide aria-disabled and displays Hidden when hidden prop is true while preserving tab order', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
       <AdminModerationControls
         viewer={{ role: 'admin' }}
         targetType="post"
@@ -87,9 +88,23 @@ describe('AdminModerationControls', () => {
     );
 
     const hideBtn = screen.getByRole('button', { name: 'Hide post' });
+    const deleteBtn = screen.getByRole('button', { name: 'Delete post' });
     expect(hideBtn).toHaveTextContent('Hidden');
-    expect(hideBtn).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Delete post' })).toBeEnabled();
+    expect(hideBtn).not.toHaveAttribute('disabled');
+    expect(hideBtn).toHaveAttribute('aria-disabled', 'true');
+    expect(deleteBtn).toBeEnabled();
+    expect(await axe(container)).toHaveNoViolations();
+
+    await user.tab();
+    expect(hideBtn).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await user.keyboard(' ');
+    await user.click(hideBtn);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(apiFetch).not.toHaveBeenCalled();
+
+    await user.tab();
+    expect(deleteBtn).toHaveFocus();
   });
 
   it('cancelling Hide or Delete confirmation sends no request', async () => {
@@ -148,7 +163,25 @@ describe('AdminModerationControls', () => {
       );
 
       pendingHide.resolve();
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      );
       await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
+
+      const hideBtn = screen.getByRole('button', {
+        name: `Hide ${targetType}`,
+      });
+      expect(hideBtn).toHaveFocus();
+      expect(hideBtn).toHaveTextContent('Hidden');
+      expect(hideBtn).not.toHaveAttribute('disabled');
+      expect(hideBtn).toHaveAttribute('aria-disabled', 'true');
+
+      // Already-hidden button ignores Enter, Space, and clicks without opening a dialog
+      await user.keyboard('{Enter}');
+      await user.keyboard(' ');
+      await user.click(hideBtn);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(apiFetch).toHaveBeenCalledTimes(1);
 
       // Delete
       await user.click(
@@ -176,7 +209,24 @@ describe('AdminModerationControls', () => {
       } else {
         expect(revalidateModeratedContent).not.toHaveBeenCalled();
       }
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      );
       await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
+
+      const deleteBtn = screen.getByRole('button', {
+        name: `Delete ${targetType}`,
+      });
+      expect(deleteBtn).not.toHaveAttribute('disabled');
+      expect(deleteBtn).toHaveAttribute('aria-disabled', 'true');
+      expect(hideBtn).toHaveAttribute('aria-disabled', 'true');
+      expect(deleteBtn).toHaveFocus();
+
+      await user.keyboard('{Enter}');
+      await user.keyboard(' ');
+      await user.click(deleteBtn);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(apiFetch).toHaveBeenCalledTimes(2);
     },
   );
 
@@ -261,7 +311,7 @@ describe('AdminModerationControls', () => {
       .mockRejectedValueOnce(new Error('Network dropped'))
       .mockReturnValueOnce(pendingRetry.promise);
 
-    render(
+    const { container } = render(
       <AdminModerationControls
         viewer={{ role: 'admin' }}
         targetType="post"
@@ -271,7 +321,10 @@ describe('AdminModerationControls', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Delete post' }));
+    const hideBtn = screen.getByRole('button', { name: 'Hide post' });
+    const deleteBtn = screen.getByRole('button', { name: 'Delete post' });
+
+    await user.click(deleteBtn);
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', {
         name: 'Delete post',
@@ -280,15 +333,24 @@ describe('AdminModerationControls', () => {
 
     const warning = await screen.findByRole('alert');
     expect(warning).toHaveTextContent('Action completed');
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
     expect(router.push).not.toHaveBeenCalled();
     expect(router.refresh).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Hide post' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Delete post' })).toBeDisabled();
+    expect(deleteBtn).toHaveFocus();
+    expect(hideBtn).not.toHaveAttribute('disabled');
+    expect(hideBtn).toHaveAttribute('aria-disabled', 'true');
+    expect(deleteBtn).not.toHaveAttribute('disabled');
+    expect(deleteBtn).toHaveAttribute('aria-disabled', 'true');
+    expect(await axe(container)).toHaveNoViolations();
 
-    // First retry rejects -> warning remains, no second DELETE
+    // First retry rejects -> warning remains, no second DELETE; Tab reaches Retry refresh directly
     const retryBtn = screen.getByRole('button', {
       name: 'Retry refresh for post',
     });
+    await user.tab();
+    expect(retryBtn).toHaveFocus();
     await user.click(retryBtn);
     await waitFor(() =>
       expect(revalidateModeratedContent).toHaveBeenCalledTimes(2),
@@ -304,5 +366,56 @@ describe('AdminModerationControls', () => {
 
     pendingRetry.resolve({ ok: true });
     await waitFor(() => expect(router.push).toHaveBeenCalledWith('/blog'));
+  });
+
+  it('restores focus to Hidden button on Hide revalidation failure and allows Tab to Retry refresh', async () => {
+    const user = userEvent.setup();
+    vi.mocked(revalidateModeratedContent)
+      .mockResolvedValueOnce({ ok: false, message: 'Revalidation failed' })
+      .mockResolvedValueOnce({ ok: true });
+
+    const { container } = render(
+      <AdminModerationControls
+        viewer={{ role: 'admin' }}
+        targetType="itinerary"
+        targetId={TARGET_ID}
+        authorId={AUTHOR_ID}
+      />,
+    );
+
+    const hideBtn = screen.getByRole('button', { name: 'Hide itinerary' });
+    const deleteBtn = screen.getByRole('button', { name: 'Delete itinerary' });
+
+    await user.click(hideBtn);
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Hide itinerary',
+      }),
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Action completed',
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(hideBtn).toHaveFocus();
+    expect(hideBtn).toHaveTextContent('Hidden');
+    expect(hideBtn).not.toHaveAttribute('disabled');
+    expect(hideBtn).toHaveAttribute('aria-disabled', 'true');
+    expect(deleteBtn).not.toHaveAttribute('disabled');
+    expect(deleteBtn).toHaveAttribute('aria-disabled', 'true');
+    expect(await axe(container)).toHaveNoViolations();
+
+    const retryBtn = screen.getByRole('button', {
+      name: 'Retry refresh for itinerary',
+    });
+    await user.tab();
+    expect(deleteBtn).toHaveFocus();
+    await user.tab();
+    expect(retryBtn).toHaveFocus();
+
+    await user.click(retryBtn);
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
   });
 });

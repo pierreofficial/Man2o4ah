@@ -207,15 +207,25 @@ describe('ReportButton', () => {
       const reportedBtn = screen.getByRole('button', {
         name: `Reported ${targetType}`,
       });
+      expect(reportedBtn).toHaveFocus();
       expect(reportedBtn).toHaveTextContent('Reported');
-      expect(reportedBtn).toBeDisabled();
+      expect(reportedBtn).not.toHaveAttribute('disabled');
+      expect(reportedBtn).toHaveAttribute('aria-disabled', 'true');
+      expect(reportedBtn).not.toHaveAttribute('aria-haspopup');
       expect(screen.getByRole('status')).toHaveTextContent(
         `Report submitted for this ${targetType}.`,
       );
+
+      // Re-activating the aria-disabled button does nothing
+      await user.click(reportedBtn);
+      await user.keyboard('{Enter}');
+      await user.keyboard(' ');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(apiFetch).toHaveBeenCalledTimes(1);
     },
   );
 
-  it('treats 409 ALREADY_REPORTED as Reported without error', async () => {
+  it('treats 409 ALREADY_REPORTED as Reported, restores focus, and passes axe', async () => {
     const user = userEvent.setup();
     vi.mocked(apiFetch).mockRejectedValueOnce(
       new ApiError({
@@ -225,7 +235,7 @@ describe('ReportButton', () => {
       }),
     );
 
-    render(
+    const { container } = render(
       <ReportButton
         viewer={{ role: 'user' }}
         targetType="post"
@@ -240,10 +250,14 @@ describe('ReportButton', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
-    expect(
-      screen.getByRole('button', { name: 'Reported post' }),
-    ).toBeDisabled();
+    const reportedBtn = screen.getByRole('button', { name: 'Reported post' });
+    expect(reportedBtn).toHaveFocus();
+    expect(reportedBtn).toHaveTextContent('Reported');
+    expect(reportedBtn).not.toHaveAttribute('disabled');
+    expect(reportedBtn).toHaveAttribute('aria-disabled', 'true');
+    expect(reportedBtn).not.toHaveAttribute('aria-haspopup');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it('maps 400 VALIDATION_FAILED details to the reason field and keeps typed text', async () => {
@@ -342,18 +356,43 @@ describe('ReportButton', () => {
     expect(apiFetch).not.toHaveBeenCalled();
   });
 
-  it('renders disabled Reported button when initiallyReported is true', () => {
-    render(
-      <ReportButton
-        viewer={{ role: 'user' }}
-        targetType="post"
-        targetId={TARGET_ID}
-        initiallyReported
-      />,
+  it('proves jsdom refuses focus() on natively disabled buttons and keeps initiallyReported focusable', async () => {
+    const nativeBtn = document.createElement('button');
+    nativeBtn.disabled = true;
+    document.body.appendChild(nativeBtn);
+    nativeBtn.focus();
+    expect(document.activeElement).toBe(document.body);
+    nativeBtn.remove();
+
+    const user = userEvent.setup();
+    const { container } = render(
+      <>
+        <ReportButton
+          viewer={{ role: 'user' }}
+          targetType="post"
+          targetId={TARGET_ID}
+          initiallyReported
+        />
+        <button type="button">After report</button>
+      </>,
     );
 
     const btn = screen.getByRole('button', { name: 'Reported post' });
     expect(btn).toHaveTextContent('Reported');
-    expect(btn).toBeDisabled();
+    expect(btn).not.toHaveAttribute('disabled');
+    expect(btn).toHaveAttribute('aria-disabled', 'true');
+    expect(btn).not.toHaveAttribute('aria-haspopup');
+    expect(await axe(container)).toHaveNoViolations();
+
+    await user.tab();
+    expect(btn).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await user.keyboard(' ');
+    await user.click(btn);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(apiFetch).not.toHaveBeenCalled();
+
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'After report' })).toHaveFocus();
   });
 });
