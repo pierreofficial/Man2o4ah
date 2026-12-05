@@ -158,6 +158,9 @@ test.describe('admin reports page (FE-46)', () => {
       await expect(
         page.getByText('Direct link unavailable for this content type.'),
       ).toHaveCount(1);
+      await expect(
+        page.getByText('Preview not available for comments'),
+      ).toBeVisible();
 
       await expect(page.locator('main')).toContainText('Sara');
       await expect(page.locator('main')).toContainText(xssTitle);
@@ -227,6 +230,16 @@ test.describe('admin reports page (FE-46)', () => {
     try {
       let patchCalls = 0;
       let lastAction: string | undefined;
+      let revalidationCalls = 0;
+      await page.route('**/admin/reports', async (route) => {
+        if (
+          route.request().method() === 'POST' &&
+          Boolean(route.request().headers()['next-action'])
+        ) {
+          revalidationCalls += 1;
+        }
+        await route.continue();
+      });
       await page.route(`**/api/admin/reports/${report._id}`, async (route) => {
         if (route.request().method() === 'PATCH') {
           patchCalls += 1;
@@ -246,6 +259,7 @@ test.describe('admin reports page (FE-46)', () => {
       await expect(page.getByText('Report dismissed')).toBeVisible();
       expect(patchCalls).toBe(1);
       expect(lastAction).toBe('dismiss');
+      expect(revalidationCalls).toBe(0);
 
       // Open list is now empty with View resolved reports action
       await expect(
@@ -275,7 +289,382 @@ test.describe('admin reports page (FE-46)', () => {
     }
   });
 
-  test('hides reported content on Hide action and moves report to Hidden', async ({
+  test.describe('hide reported post and verify visibility', () => {
+    test.use({
+      expectedNetworkErrors: [
+        // Non-author GET /api/posts/:id returns 404 after the post is hidden.
+        {
+          url: /^\/api\/posts\/[a-f0-9]{24}$/,
+          method: 'GET',
+          status: 404,
+          required: true,
+        },
+      ],
+    });
+
+    test('hides reported content on Hide action, moves report to Hidden, and restricts GET /api/posts/:id by role', async ({
+      page,
+    }) => {
+      const adminApi = await loginApiClient(
+        accounts.admin.email,
+        accounts.admin.password,
+      );
+      const omarApi = await loginApiClient(
+        OMAR_ACCOUNT.email,
+        OMAR_ACCOUNT.password,
+      );
+      const saraApi = await loginApiClient(
+        accounts.user.email,
+        accounts.user.password,
+      );
+
+      await dismissAllOpenReports(adminApi);
+
+      const post = await omarApi.post<Schemas['PostResponseDto']>('/posts', {
+        title: `HidePost-${crypto.randomUUID()}`,
+        body: 'Body to hide.',
+        status: 'published',
+      });
+      const report = await saraApi.post<Schemas['ReportResponseDto']>(
+        '/reports',
+        {
+          targetType: 'post',
+          targetId: post._id,
+          reason: 'Policy violation to hide',
+        },
+      );
+
+      try {
+        let hidePayload: unknown;
+        await page.route(
+          `**/api/admin/reports/${report._id}`,
+          async (route) => {
+            if (route.request().method() === 'PATCH') {
+              hidePayload = route.request().postDataJSON();
+            }
+            await route.continue();
+          },
+        );
+
+        await page.goto('/admin/reports');
+        await page.getByRole('button', { name: 'Hide post' }).click();
+
+        await expect(page.getByText('Content hidden')).toBeVisible();
+        expect(hidePayload).toEqual({ action: 'hide' });
+        await expect(page.getByText('Policy violation to hide')).toHaveCount(0);
+
+        await page.getByRole('link', { name: 'Hidden', exact: true }).click();
+        await expect(page).toHaveURL('/admin/reports?status=content_hidden');
+        await expect(page.getByText('Policy violation to hide')).toBeVisible();
+
+        const fetchPost = (id: string) =>
+          page.evaluate(async (postId) => {
+            const res = await fetch(`/api/posts/${postId}`);
+            return {
+              status: res.status,
+              body: (await res.json()) as { _id?: string; code?: string },
+            };
+          }, id);
+
+        const loginInPage = (email: string, password: string) =>
+          page.evaluate(
+            async ({ e, p }) => {
+              const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ email: e, password: p }),
+              });
+              return res.status;
+            },
+            { e: email, p: password },
+          );
+
+        // Admin can still read the hidden post
+        const adminPost = await fetchPost(post._id);
+        expect(adminPost.status).toBe(200);
+        expect(adminPost.body._id).toBe(post._id);
+
+        // Non-author user receives 404 NOT_FOUND
+        expect(
+          await loginInPage(accounts.user.email, accounts.user.password),
+        ).toBe(200);
+        const nonAuthorPost = await fetchPost(post._id);
+        expect(nonAuthorPost.status).toBe(404);
+        expect(nonAuthorPost.body.code).toBe('NOT_FOUND');
+
+        // Post author can still read their hidden post
+        expect(
+          await loginInPage(OMAR_ACCOUNT.email, OMAR_ACCOUNT.password),
+        ).toBe(200);
+        const authorPost = await fetchPost(post._id);
+        expect(authorPost.status).toBe(200);
+        expect(authorPost.body._id).toBe(post._id);
+      } finally {
+        await dismissAllOpenReports(adminApi);
+        await omarApi.del(`/posts/${post._id}`);
+      }
+    });
+  });
+
+  test.describe('hide revalidation failure and retry', () => {
+    test.use({
+      expectedNetworkErrors: [
+        // Stubbed Server Action 500 failure on POST /admin/reports to verify partial-failure warning and retry.
+        {
+          url: '/admin/reports',
+          method: 'POST',
+          status: 500,
+          required: true,
+        },
+      ],
+    });
+
+    test('shows warning, disables card actions, and retries revalidation without repeating PATCH on Hide', async ({
+      page,
+    }) => {
+      const adminApi = await loginApiClient(
+        accounts.admin.email,
+        accounts.admin.password,
+      );
+      const omarApi = await loginApiClient(
+        OMAR_ACCOUNT.email,
+        OMAR_ACCOUNT.password,
+      );
+      const saraApi = await loginApiClient(
+        accounts.user.email,
+        accounts.user.password,
+      );
+
+      await dismissAllOpenReports(adminApi);
+
+      const post = await omarApi.post<Schemas['PostResponseDto']>('/posts', {
+        title: `HideRevalFail-${crypto.randomUUID()}`,
+        body: 'Body for revalidation retry.',
+        status: 'published',
+      });
+      const report = await saraApi.post<Schemas['ReportResponseDto']>(
+        '/reports',
+        {
+          targetType: 'post',
+          targetId: post._id,
+          reason: 'Revalidation failure on hide',
+        },
+      );
+
+      try {
+        let patchCalls = 0;
+        let revalidationCalls = 0;
+
+        await page.route(
+          `**/api/admin/reports/${report._id}`,
+          async (route) => {
+            if (route.request().method() === 'PATCH') {
+              patchCalls += 1;
+            }
+            await route.continue();
+          },
+        );
+
+        await page.route('**/admin/reports', async (route) => {
+          if (
+            route.request().method() === 'POST' &&
+            Boolean(route.request().headers()['next-action'])
+          ) {
+            revalidationCalls += 1;
+            if (revalidationCalls <= 2) {
+              await route.fulfill({
+                status: 500,
+                contentType: 'text/plain',
+                body: 'Revalidation failure',
+              });
+              return;
+            }
+            await new Promise((r) => setTimeout(r, 150));
+          }
+          await route.continue();
+        });
+
+        await page.goto('/admin/reports');
+        await page.getByRole('button', { name: 'Hide post' }).click();
+
+        const warning = page
+          .locator('main')
+          .getByRole('alert')
+          .filter({ hasText: 'Report resolved' });
+        await expect(warning).toBeVisible();
+        await expect(page.getByText('Content hidden')).toHaveCount(0);
+        expect(patchCalls).toBe(1);
+        expect(revalidationCalls).toBe(1);
+
+        await expect(
+          page.getByRole('button', { name: 'Dismiss post' }),
+        ).toBeDisabled();
+        await expect(
+          page.getByRole('button', { name: 'Hide post' }),
+        ).toBeDisabled();
+        await expect(
+          page.getByRole('button', { name: 'Delete post' }),
+        ).toBeDisabled();
+
+        const retryBtn = page.getByRole('button', {
+          name: 'Retry refresh for post',
+        });
+        await expect(retryBtn).toBeVisible();
+        for (const width of [375, 1280]) {
+          await page.setViewportSize({ width, height: 900 });
+          const box = await retryBtn.boundingBox();
+          expect(box, `Retry refresh boundingBox at ${width}px`).not.toBeNull();
+          expect(box!.width).toBeGreaterThanOrEqual(44);
+          expect(box!.height).toBeGreaterThanOrEqual(44);
+        }
+
+        // Consecutive retry failure keeps warning and retry button without repeating PATCH
+        await retryBtn.click();
+        await expect(warning).toBeVisible();
+        await expect(retryBtn).toBeVisible();
+        await expect(page.getByText('Content hidden')).toHaveCount(0);
+        expect(revalidationCalls).toBe(2);
+        expect(patchCalls).toBe(1);
+
+        // Double-click Retry sends one Server Action call and refreshes list on success
+        await retryBtn.dblclick();
+        await expect(page.getByText('Content hidden')).toBeVisible();
+        await expect(warning).toHaveCount(0);
+        await expect(
+          page.getByText('Revalidation failure on hide'),
+        ).toHaveCount(0);
+        expect(revalidationCalls).toBe(3);
+        expect(patchCalls).toBe(1);
+      } finally {
+        await dismissAllOpenReports(adminApi);
+        await omarApi.del(`/posts/${post._id}`);
+      }
+    });
+  });
+
+  test.describe('delete revalidation failure and retry', () => {
+    test.use({
+      expectedNetworkErrors: [
+        // Stubbed Server Action 500 failure on POST /admin/reports for Delete retry flow.
+        {
+          url: '/admin/reports',
+          method: 'POST',
+          status: 500,
+          required: true,
+        },
+      ],
+    });
+
+    test('shows warning and retries revalidation without repeating PATCH on Delete', async ({
+      page,
+    }) => {
+      const adminApi = await loginApiClient(
+        accounts.admin.email,
+        accounts.admin.password,
+      );
+      const omarApi = await loginApiClient(
+        OMAR_ACCOUNT.email,
+        OMAR_ACCOUNT.password,
+      );
+      const saraApi = await loginApiClient(
+        accounts.user.email,
+        accounts.user.password,
+      );
+
+      await dismissAllOpenReports(adminApi);
+
+      const post = await omarApi.post<Schemas['PostResponseDto']>('/posts', {
+        title: `DeleteRevalFail-${crypto.randomUUID()}`,
+        body: 'Body for delete revalidation retry.',
+        status: 'published',
+      });
+      const report = await saraApi.post<Schemas['ReportResponseDto']>(
+        '/reports',
+        {
+          targetType: 'post',
+          targetId: post._id,
+          reason: 'Revalidation failure on delete',
+        },
+      );
+
+      try {
+        let patchCalls = 0;
+        let revalidationCalls = 0;
+
+        await page.route(
+          `**/api/admin/reports/${report._id}`,
+          async (route) => {
+            if (route.request().method() === 'PATCH') {
+              patchCalls += 1;
+            }
+            await route.continue();
+          },
+        );
+
+        await page.route('**/admin/reports', async (route) => {
+          if (
+            route.request().method() === 'POST' &&
+            Boolean(route.request().headers()['next-action'])
+          ) {
+            revalidationCalls += 1;
+            if (revalidationCalls === 1) {
+              await route.fulfill({
+                status: 500,
+                contentType: 'text/plain',
+                body: 'Revalidation failure',
+              });
+              return;
+            }
+          }
+          await route.continue();
+        });
+
+        await page.goto('/admin/reports');
+        await page.getByRole('button', { name: 'Delete post' }).click();
+        await page
+          .getByRole('dialog')
+          .getByRole('button', { name: 'Delete post' })
+          .click();
+
+        await expect(page.getByRole('dialog')).toBeHidden();
+        const warning = page
+          .locator('main')
+          .getByRole('alert')
+          .filter({ hasText: 'Report resolved' });
+        await expect(warning).toBeVisible();
+        await expect(page.getByText('Content deleted')).toHaveCount(0);
+        expect(patchCalls).toBe(1);
+        expect(revalidationCalls).toBe(1);
+
+        await expect(
+          page.getByRole('button', { name: 'Dismiss post' }),
+        ).toBeDisabled();
+        await expect(
+          page.getByRole('button', { name: 'Hide post' }),
+        ).toBeDisabled();
+        await expect(
+          page.getByRole('button', { name: 'Delete post' }),
+        ).toBeDisabled();
+
+        await page
+          .getByRole('button', { name: 'Retry refresh for post' })
+          .click();
+
+        await expect(page.getByText('Content deleted')).toBeVisible();
+        await expect(warning).toHaveCount(0);
+        await expect(
+          page.getByText('Revalidation failure on delete'),
+        ).toHaveCount(0);
+        expect(revalidationCalls).toBe(2);
+        expect(patchCalls).toBe(1);
+      } finally {
+        await dismissAllOpenReports(adminApi);
+        await omarApi.del(`/posts/${post._id}`);
+      }
+    });
+  });
+
+  test('skips revalidation Server Action for content types without a static public page', async ({
     page,
   }) => {
     const adminApi = await loginApiClient(
@@ -294,38 +683,40 @@ test.describe('admin reports page (FE-46)', () => {
     await dismissAllOpenReports(adminApi);
 
     const post = await omarApi.post<Schemas['PostResponseDto']>('/posts', {
-      title: `HidePost-${crypto.randomUUID()}`,
-      body: 'Body to hide.',
+      title: `CommentParent-${crypto.randomUUID()}`,
+      body: 'Parent post body.',
       status: 'published',
     });
-    const report = await saraApi.post<Schemas['ReportResponseDto']>(
-      '/reports',
-      {
-        targetType: 'post',
-        targetId: post._id,
-        reason: 'Policy violation to hide',
-      },
+    const comment = await omarApi.post<{ _id: string }>(
+      `/posts/${post._id}/comments`,
+      { body: 'Comment to hide cleanly' },
     );
+    await saraApi.post('/reports', {
+      targetType: 'comment',
+      targetId: comment._id,
+      reason: 'Comment spam',
+    });
 
     try {
-      let hidePayload: unknown;
-      await page.route(`**/api/admin/reports/${report._id}`, async (route) => {
-        if (route.request().method() === 'PATCH') {
-          hidePayload = route.request().postDataJSON();
+      let revalidationCalls = 0;
+      await page.route('**/admin/reports', async (route) => {
+        if (
+          route.request().method() === 'POST' &&
+          Boolean(route.request().headers()['next-action'])
+        ) {
+          revalidationCalls += 1;
         }
         await route.continue();
       });
 
       await page.goto('/admin/reports');
-      await page.getByRole('button', { name: 'Hide post' }).click();
+      await expect(
+        page.getByText('Preview not available for comments'),
+      ).toBeVisible();
+      await page.getByRole('button', { name: 'Hide comment' }).click();
 
       await expect(page.getByText('Content hidden')).toBeVisible();
-      expect(hidePayload).toEqual({ action: 'hide' });
-      await expect(page.getByText('Policy violation to hide')).toHaveCount(0);
-
-      await page.getByRole('link', { name: 'Hidden', exact: true }).click();
-      await expect(page).toHaveURL('/admin/reports?status=content_hidden');
-      await expect(page.getByText('Policy violation to hide')).toBeVisible();
+      expect(revalidationCalls).toBe(0);
     } finally {
       await dismissAllOpenReports(adminApi);
       await omarApi.del(`/posts/${post._id}`);
