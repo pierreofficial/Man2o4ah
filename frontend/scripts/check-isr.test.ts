@@ -114,4 +114,22 @@ describe('revalidateFromSource', () => {
     expect(revalidateFromSource(undefined)).toBeUndefined();
     expect(revalidateFromSource(null)).toBeUndefined();
   });
+
+  it('ignores commented-out revalidate exports', () => {
+    expect(
+      revalidateFromSource(
+        '// export const revalidate = 300;\nexport const revalidate = false;',
+      ),
+    ).toBeUndefined();
+    expect(
+      revalidateFromSource(
+        '/* export const revalidate = 300; */\nexport const revalidate = false;',
+      ),
+    ).toBeUndefined();
+    expect(
+      revalidateFromSource(
+        '/* export const revalidate = 300; */\nexport const revalidate = 60;',
+      ),
+    ).toBe(60);
+  });
 });
