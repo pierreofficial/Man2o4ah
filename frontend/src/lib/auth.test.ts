@@ -131,10 +131,10 @@ describe('requireRole', () => {
     });
   });
 
-  it('redirects a wrong role to /no-access', async () => {
+  it('redirects a wrong role to /no-access with the page roles', async () => {
     fetchMock.mockResolvedValue(Response.json(me));
     await expect(requireRole('admin', 'hotel_moderator')).rejects.toThrow(
-      'NEXT_REDIRECT:/no-access',
+      'NEXT_REDIRECT:/no-access?role=admin,hotel_moderator',
     );
   });
 

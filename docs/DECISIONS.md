@@ -281,6 +281,18 @@ Decided by the course TAs on 19 Nov 2026 and recorded by the team leader. It rep
 - **A booking with segments in two currencies** (round trip with two airlines) gets one total, because each segment is converted into the user's currency.
 - **Status:** not implemented yet. Backend tickets (provider currency, conversion at hold time, charging and refunding in the booking currency) are still to be written. Until they merge, the system behaves as PAY-04 (USD), and pages show each amount in the currency the API returns, so the frontend needs no change when they land.
 
+## 24. Display of money and time (frontend)
+
+Decided by the team leader in FE-64. The helpers are in `frontend/src/lib/format.ts`; pages use them (or `Price`, `FlightTime` and `Duration`) instead of formatting on their own.
+
+- **Money:** every amount is formatted from integer minor units in the currency the API returns with it, using that currency's ISO digits (a test checks them against the seeded currencies). There is no default currency.
+- **No conversion in the frontend:** no exchange rates, currency cookie or currency picker. Conversion is the backend's job (booking prices at hold time, §23; itinerary budgets, ITN-18).
+- **Flight times** are shown in each airport's own time zone (GEN-06), never the viewer's.
+- **Durations** are computed from the two UTC instants, never from local clock times.
+- **Other timestamps** (created at, audit time, notification time) use one zone, `Africa/Cairo`, so the server and the browser render the same text. Wherever a traveller reads them the page says "Cairo time"; an admin table may say it once above the table.
+- **Calendar dates** (`YYYY-MM-DD`) are formatted in UTC.
+- **Locale:** `'en'`.
+
 ## Open items to discuss
 
 **Priority: answer these first** (raised in Aisha's ACC-01 PR #126, merged as is on 15 Nov):

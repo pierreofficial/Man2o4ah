@@ -1,0 +1,18 @@
+.price {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+}
+
+.amount {
+  white-space: nowrap;
+}
+
+.md {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.affix {
+  color: var(--color-ink-mute);
+}
