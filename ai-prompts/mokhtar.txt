@@ -1238,3 +1238,137 @@ Attached file: `C:\Users\moham\Downloads\SELF_REVIEW_PROMPT (2).md`
 How the output was used:
 Branched feature/ACC-11-booking-access-admin-account cleanly from develop (all four dependencies merged); implemented real read-only listForAdmin in FlightBookingsService and HotelBookingsService with status/date filters, projection, deterministic paging and mapping; aligned both booking fakes' tie order; added integration, composition, boundary and real-vs-fake parity specs; ran npm run format and npm run verify (3289 tests green); logged prompt and opened PR with self-review report.
 ================================================
+
+================================================
+Date: 2026-12-06
+Student: Mokhtar
+Tool: Opencode
+Related Requirement: none
+
+Prompt:
+pull the latest data and real all the project and all the rules and everything
+
+How the output was used:
+Answer only, no project files changed: moved off the deleted feature/ACC-11 branch onto develop and fast-forwarded 426 commits, then read the rules, skill references, decisions, design system and data model.
+================================================
+
+================================================
+Date: 2026-12-06
+Student: Mokhtar
+Tool: Opencode
+Related Requirement: FE-06
+
+Prompt:
+You are a Senior Frontend Engineer working on Milestone 3 of our travel platform at:
+`C:\Users\moham\Desktop\software project`
+
+Your task is to implement and verify ticket **FE-06: Public itineraries page** (`/explore`), run all tests, capture real frontend screenshots, and **create a Pull Request into `develop` with screenshots attached/included** (do not stop after writing code).
+
+---
+
+### 0. Mandatory First Reads & Team Rules
+Read these files first so you follow every repo rule:
+1. `C:\Users\moham\Desktop\software project\README.md` ("Team rules", lines 150–213)
+2. `C:\Users\moham\Desktop\software project\docs\ai\skills/travel-platform/SKILL.md` (lines 1–98), `docs/ai/skills/travel-platform/references/frontend.md`, and `DESIGN.md`
+3. Team reference PDFs / docs for pages, flows, and wireframes ("Frontend pages and flows", "Frontend diagrams", "Wireframes")
+
+Follow team rules strictly:
+- **Branch:** `feature/FE-06-public-itineraries` (from `develop` / updated base)
+- **PR target:** `develop`
+- **PR title:** `FE-06: Public itineraries page`
+- **Commits:** Conventional Commits ending in the requirement ID (e.g., `ITN-21` / `GEN-05`)
+- **Verification:** Run `npm run verify` (and targeted Vitest + Playwright tests) before pushing; stay in your module; backend enforces everything (`GEN-13`), frontend checks are UX only.
+
+---
+
+### 1. Exact Backend & Frontend Contracts to Use
+
+#### Backend Endpoints & Query Params
+1. `GET /api/itineraries/public/search` (`ITN-20`, `ITN-21`, `@Public()`)
+   - Query params (`PublicSearchQueryDto` extends `PaginationQueryDto`):
+     - `q?: string` — case-insensitive keyword on title, country, and city
+     - `countryCode?: string` — 2 uppercase letters (e.g. `EG`)
+     - `cityId?: string` — city ID (e.g. `cairo`)
+     - `minDays?: number` — integer `>= 1`
+     - `maxDays?: number` — integer `>= 1`
+     - `page?: number` — default `1`, `>= 1`
+     - `limit?: number` — default `10`, `1..50` (`GEN-05`)
+   - Response (`PaginatedPublicItinerarySearchResponseDto`):
+     `{ items: PublicItinerarySearchItemResponseDto[], page, limit, total, totalPages }`
+   - Each item has ONLY:
+     `_id`, `ownerId`, `title`, `countryCodes: string[]`, `startDate: string` (`YYYY-MM-DD`), `dayCount: number`, `cityIds: string[]`, `updatedAt: string`.
+     *(Important: there is NO `authorName` and NO `cover` image in the search item DTO—handle missing cover gracefully with a clean visual fallback and display available fields accurately without inventing data.)*
+2. `GET /api/countries` (`GEN-12`, `@Public()`) -> `{ items: { _id, name, currency }[], page, limit, total, totalPages }` (`q`, `page`, `limit`)
+3. `GET /api/cities` (`GEN-12`, `@Public()`) -> `{ items: { _id, name, countryCode }[], page, limit, total, totalPages }` (`q`, `countryCode`, `page`, `limit`)
+
+#### Existing Frontend Patterns & Components to Reuse
+- Types: `frontend/src/lib/api/schema.d.ts` and `frontend/src/lib/api/types.ts` (`Schemas['PaginatedPublicItinerarySearchResponseDto']`, `Schemas['CountryResponseDto']`, `Schemas['CityResponseDto']`). Keep `schema.d.ts` compatible with `frontend/src/lib/api/schema.test.ts`.
+- Data/SSR helpers: `frontend/src/lib/api/server.ts` (`serverFetch` / `publicFetch`), `frontend/src/lib/api/query.ts` (`withQuery`), `frontend/src/lib/api/errors.ts` (`ApiError`, `isApiError`). Mirror clean server/list patterns such as `frontend/src/app/blog/mine/data.ts` and `frontend/src/app/blog/mine/page.tsx`.
+- UI building blocks in `frontend/src/components/ui/`: `Button`, `TextLink`, `Skeleton`, `EmptyState`, `ErrorBanner`, `Pagination`, `TextField`, `SelectField`, and `PhotoCard` (`href="/explore/..."` or shared itinerary card). Make sure the **itinerary card** is built cleanly as a reusable component so Home and the author page can reuse it.
+
+---
+
+### 2. Step-by-Step Execution Plan
+
+#### Phase A — Detailed Technical Plan (Output First)
+Write a clear, complete technical design for `/explore?q&country&city&minDays&maxDays&page`:
+- SSR rendering & URL search param synchronization (`q`, `countryCode`/`country`, `cityId`/`city`, `minDays`, `maxDays`, `page`)
+- Filter interactions, `minDays > maxDays` validation/error handling, pagination links (`hrefFor`), and links out to `P07`
+- Shared itinerary card design (cover fallback, day count, countries/cities, link to `P07`)
+- States: loading skeleton, error box with **"Try again"** that keeps the current URL/query params, and empty state with a next action
+
+#### Phase B — Implementation
+1. Checkout/create branch `feature/FE-06-public-itineraries` from `develop`.
+2. Build `/explore` page (`frontend/src/app/explore/page.tsx` + supporting modules/components), shared itinerary card component, filter controls, pagination, loading skeleton, error banner with "Try again" preserving URL params, and empty state with next action.
+3. Ensure compatibility with `frontend/src/app/page-guards.test.ts` and `DESIGN.md` / `frontend.md`.
+
+#### Phase C — Tests & Real Browser Screenshots
+1. Add Vitest + Testing Library unit/component tests for the shared itinerary card (verifying cover fallback and day count rendering, plus accessibility).
+2. Add Playwright E2E test `frontend/e2e/pages/public-itineraries.spec.ts` covering:
+   - Search by keyword
+   - Filter by country
+   - `min > max` days error
+   - Itinerary card opening `P07`
+   - Automatic `FE-82` shared checks (`checkPage(page)`): no horizontal overflow at `375`, `768`, and `1280` px; `axe` scan with no `serious` or `critical` issues; no console errors.
+3. Run `npm run verify` and targeted Vitest/Playwright suites until green.
+4. Capture **real browser screenshots** of `/explore` (desktop `1280px` results view, mobile `375px` / tablet `768px` responsive views, empty state, and `min > max` days error / error state) and visually inspect them.
+
+#### Phase D — Git Commit, Push & PR with Screenshots (Mandatory)
+1. Stage and commit all changes on `feature/FE-06-public-itineraries` using Conventional Commits ending with the requirement ID (`ITN-21` / `GEN-05`).
+2. Push `feature/FE-06-public-itineraries` to `origin`.
+3. Create the Pull Request into `develop` with title `FE-06: Public itineraries page` and a complete PR description that includes:
+   - Summary of implementation & requirements (`ITN-21`, `GEN-05`, dependencies `#239` / `FE-81`, `#240` / `FE-82`, `#292` / `FE-52`, unblocks `#241`, `#250`, `#263`, `#311`)
+   - Test & `npm run verify` results
+   - **Attached / embedded screenshots** of the rendered frontend pages/states (and exact file paths/instructions if uploaded via UI/artifacts)
+4. **If `gh` CLI, git remote auth, or network access is unavailable in your environment:** do NOT silently skip PR creation. Explicitly report the exact error/blocker, list the exact screenshot files captured, and print the ready-to-run `git push` and `gh pr create --base develop --head feature/FE-06-public-itineraries --title "FE-06: Public itineraries page" ...` commands so I can run them immediately.
+
+How the output was used:
+Added /explore (filters, pagination, states), /explore/[id], the shared itinerary card, unit and Playwright tests and screenshots; commits c8e8640..7049d19 on feature/FE-06-public-itineraries, PR #362.
+================================================
+
+================================================
+Date: 2026-12-06
+Student: Mokhtar
+Tool: Opencode
+Related Requirement: FE-06
+
+Prompt:
+Our PR currently has these failing CI checks:
+1. `CI / Frontend (pull_request)` (failed after 1m)
+2. `PR checks / Prompt log entry (pull_request)` (failed after 5s)
+3. `CI / ci-ok (pull_request)` (aggregator check that fails because `CI / Frontend` failed)
+
+Move fast and fix both root causes without doing a broad repo tour:
+1. **Inspect the exact CI failures first:**
+   - Run `gh pr checks` and fetch the failed job logs via `gh run view <run-id> --log-failed` (or read `.github/workflows/` for `Frontend` and `Prompt log entry`) so you know the exact failing command/error immediately.
+2. **Fix `CI / Frontend`:**
+   - Fix the exact lint, typecheck, build, or test error shown in the `CI / Frontend` log, then run that exact command locally to verify it passes.
+3. **Fix `PR checks / Prompt log entry`:**
+   - Check the workflow rule and 1 existing merged prompt log entry, add/update the prompt log entry for **FE-06: Public itineraries page** in the exact expected path/format, and verify it passes the check.
+4. **Commit & Push:**
+   - Commit the fixes on the current PR branch (`feature/FE-06-public-itineraries`) using Conventional Commits ending in the requirement ID (`ITN-21`), and push to `origin`.
+   - Wait/check `gh pr checks` once after pushing to confirm `CI / Frontend`, `Prompt log entry`, and `ci-ok` are green.
+
+How the output was used:
+Fixed the ISR gate for non-PPR builds and appended the FE-06 prompt entries; committed on feature/FE-06-public-itineraries (PR #362).
+================================================
