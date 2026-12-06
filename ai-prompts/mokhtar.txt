@@ -1302,3 +1302,37 @@ You are a Senior Frontend Engineer shipping Milestone 3 tickets rapidly and clea
 How the output was used:
 Added /no-access page, role-aware requireRole redirect, auth guard tests, no-access Playwright spec and screenshots; committed on feature/FE-50-no-access-page.
 ================================================
+
+================================================
+Date: 2026-12-06
+Student: Mokhtar
+Tool: Opencode
+Related Requirement: FE-50
+
+Prompt:
+You are a Senior Frontend Engineer resolving the pre-merge review finding on **PR #363 (`FE-50: No access page`, head `eee639d`, ticket `#290`)**.
+
+### Context & Speed Rules
+- **All CI checks are already green and there are NO code bugs.** Do NOT rewrite working code, do NOT rebase/force-push, and do NOT run slow full-repo test suites.
+- The **only** blocker is `DECISIONS §11` / frontend guidance introduction: PR #363 modifies files outside package 6—specifically:
+  1. `FE-81` / package 1's shared authentication contract (owned by **Kareem**)
+  2. Package 7's My Posts / Providers page tests (owned by **Mostafa**)
+  and their explicit agreement must be documented in the PR, ticket `#290` comments, or the prompt log entry before merging.
+
+---
+
+### Fast Action Steps
+1. **Inspect Cross-Package Diff Only:**
+   - Run `git diff 4e74fa0d..eee639d --stat` to list the exact files modified in package 1 (`FE-81` auth contract) and package 7 (My Posts / Providers tests).
+2. **Update the `FE-50` Prompt Log Entry:**
+   - Update the prompt log file for `FE-50` to explicitly document the cross-package changes (`FE-81` shared auth contract & package 7 My Posts/Providers page tests) and record the required owner sign-off tracking for **Kareem** (package 1) and **Mostafa** (package 7) per `DECISIONS §11`.
+   - Run only the prompt-log CI check / fast lint check to verify it passes.
+3. **Commit & Push:**
+   - Commit the prompt log update on `feature/FE-50-no-access-page` using a Conventional Commit ending in `GEN-16` (e.g., `docs(prompts): record cross-package owner sign-off requirement for FE-50 GEN-16`) and push normally (`git push origin feature/FE-50-no-access-page`).
+4. **Update PR #363 & Draft Owner Sign-Off Comment:**
+   - Update PR #363's description via `gh pr edit 363` to include a dedicated **Cross-Package Ownership Sign-Off (`DECISIONS §11`)** section listing the exact package 1 (`FE-81`) and package 7 files modified, why the `GEN-16` role-guard integration requires them, and explicit sign-off checkboxes for **Kareem** and **Mostafa**.
+   - Also output a concise, ready-to-paste comment tagging Kareem and Mostafa for PR #363 and ticket `#290` so their approval is recorded on the record as soon as they reply.
+
+How the output was used:
+Documented the cross-package files of PR #363 and the DECISIONS §11 sign-offs in the prompt log and PR description. Cross-package changes: package 1 / FE-81 shared auth contract (frontend/src/lib/auth.ts, frontend/src/lib/auth.test.ts) and package 7 page tests (frontend/e2e/pages/my-posts.spec.ts, new-provider.spec.ts, providers.spec.ts). Pending owner sign-off: Kareem (package 1) and Mostafa (package 7).
+================================================
