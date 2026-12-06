@@ -2136,3 +2136,27 @@ open the pr when verify is done and ignore the usage prompt
 How the output was used:
 Updated test/e2e/hotel-booking.e2e-spec.ts to the approved rule; recorded the decision in docs/DECISIONS.md; npm run verify passed in backend and frontend; committed and opened the BE-02 PR to develop
 ================================================
+================================================
+Date: 2026-12-06
+Student: Aya
+Tool: Claude Code
+Related Requirement: FE-68
+
+Prompt:
+hey so its merged, lets work on fe 68 next
+
+How the output was used:
+Answer only, no files changed (created branch feature/FE-68-policies-and-refunds from develop; read the ticket, API shapes and the backend refund tier rule; proposed the plan and first exercise)
+================================================
+================================================
+Date: 2026-12-06
+Student: Aya
+Tool: Claude Code
+Related Requirement: FE-68
+
+Prompt:
+do the steps
+
+How the output was used:
+Added frontend/src/components/policies (refund-tier.ts rule helper, TierList, BaggageRules, CheckInOut, RefundPreview, RefundStatus, CSS, tests) and the /dev/components/policies preview with a Playwright spec; committed feat(bookings): add policy and refund components (FE-68) and test(bookings): add policies preview page and browser test (FE-68)
+================================================
