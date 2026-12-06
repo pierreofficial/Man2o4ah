@@ -1238,3 +1238,67 @@ Attached file: `C:\Users\moham\Downloads\SELF_REVIEW_PROMPT (2).md`
 How the output was used:
 Branched feature/ACC-11-booking-access-admin-account cleanly from develop (all four dependencies merged); implemented real read-only listForAdmin in FlightBookingsService and HotelBookingsService with status/date filters, projection, deterministic paging and mapping; aligned both booking fakes' tie order; added integration, composition, boundary and real-vs-fake parity specs; ran npm run format and npm run verify (3289 tests green); logged prompt and opened PR with self-review report.
 ================================================
+
+================================================
+Date: 2026-12-06
+Student: Mokhtar
+Tool: Opencode
+Related Requirement: FE-50
+
+Prompt:
+You are a Senior Frontend Engineer shipping Milestone 3 tickets rapidly and cleanly.
+
+### Speed vs. Quality Rules (Strict)
+1. **No long research loops:** Do NOT write research reports or read dozens of files. Read only the directly relevant files (`requireRole`, `landingFor`, `DESIGN.md`/`frontend.md` snippet, and 1 prompt log entry) and start writing code right away.
+2. **Targeted verification only (no redundant full-suite runs):** Run ONLY:
+   - Your new Playwright E2E spec `npx playwright test e2e/pages/no-access.spec.ts` (which automatically runs `FE-82` `checkPage` at `375px`, `768px`, `1280px`, `axe` serious/critical scan, and console error checks)
+   - Frontend typecheck & lint (`npm run verify` or the exact CI `Frontend` + `Prompt log entry` checks once before pushing).
+3. **Mandatory PR + Prompt Log + Screenshots:** Every ticket gets its own branch, prompt log entry (so `PR checks / Prompt log entry` passes on the first push), real browser screenshots embedded/attached in the PR description, and an open PR into `develop`.
+
+---
+
+### Ticket Specification: FE-50 — No access page
+- **Summary:** Shown when a logged-in user opens a page that belongs to another role.
+- **Type:** Page · **Size:** S · **Package:** 6 · **Itineraries** · **Owner:** Mokhtar
+- **Requirements:** `GEN-16`
+- **Route:**
+  - URL: shown on another role's page (rendered inline/by guard when role mismatches)
+  - Access: Logged in
+  - Rendering: Static
+  - Links out: role landing (`landingFor`)
+- **Expected Output:**
+  - Displays `"This page is for <role>"` (or exact wording per `DESIGN.md` / `frontend.md`) with a clear link to the user's own home (`landingFor`).
+  - Integrated into `requireRole` and the role-area check in the route guard (check existing `requireRole` / auth guard implementation so all role-protected routes render this cleanly instead of a broken redirect or raw error, and keep `page-guards.test.ts` green).
+- **Backend Endpoints Used:** None
+- **UI:**
+  - Components: message, link (using existing `src/components/ui/` primitives and `DESIGN.md` typography/layout)
+  - States: —
+  - Confirmations / toasts: —
+- **Tests:**
+  - Component (Vitest + Testing Library): — (if `requireRole` / guard unit tests exist, update/keep them green)
+  - Playwright page test `frontend/e2e/pages/no-access.spec.ts`:
+    1. Airline moderator opening `/bookings` sees the no-access page and link to their role landing
+    2. Admin opening `/moderator/hotel` sees the no-access page and link to their role landing
+  - Shared checks (automatic, `FE-82` fixture via `checkPage(page)`): no horizontal overflow at `375`, `768`, and `1280` px; `axe` scan with no serious or critical issues; no console errors.
+- **Dependencies & Blocks:** Depends on `#239` (`FE-81`), `#240` (`FE-82`), `#292` (`FE-52`); Blocks `#300` (`FE-66`), `#307` (`WIRE-01`).
+- **Branch:** `feature/FE-50-no-access-page`
+- **PR Title:** `FE-50: No access page`
+
+---
+
+### Fast Execution Checklist (Follow in Order)
+1. **Branch:** Checkout/create `feature/FE-50-no-access-page` from updated `develop`.
+2. **Inspect Guard & Build:** Locate `requireRole`, `landingFor`, and the role-area guard in `frontend/src/`. Build the clean, static No Access component/view matching `DESIGN.md` and wire it into `requireRole` and the role-area route guard.
+3. **Add Prompt Log Entry:** Check `.github/workflows/` and 1 existing prompt log entry, then add the required prompt log entry for `FE-50` in the exact expected path and format so CI passes immediately.
+4. **Write & Run Playwright E2E + CI Checks:**
+   - Create `frontend/e2e/pages/no-access.spec.ts` testing airline moderator -> `/bookings` and admin -> `/moderator/hotel`, including `checkPage(page)`.
+   - Run `npx playwright test e2e/pages/no-access.spec.ts` and the exact CI `Frontend` + `Prompt log entry` checks locally until green.
+5. **Capture Real Screenshots:** Use Playwright to take real screenshots of the No Access page on desktop (`1280px`) and mobile (`375px`) (e.g., airline moderator on `/bookings` and/or admin on `/moderator/hotel`).
+6. **Commit, Push & Open PR:**
+   - Commit with Conventional Commits ending in `GEN-16` (e.g., `feat(auth): add no-access page for role guard GEN-16`).
+   - Push `feature/FE-50-no-access-page` to `origin`.
+   - Open the PR into `develop` titled `FE-50: No access page` with a concise summary, test/CI verification results, and the captured screenshots included in the PR description. (If `gh` CLI lacks auth in your shell, output the exact `gh pr create` command and screenshot file paths.)
+
+How the output was used:
+Added /no-access page, role-aware requireRole redirect, auth guard tests, no-access Playwright spec and screenshots; committed on feature/FE-50-no-access-page.
+================================================
