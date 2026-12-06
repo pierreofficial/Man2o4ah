@@ -1,0 +1,223 @@
+.page {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-12);
+  display: grid;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.header {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--color-ink-mute);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  color: var(--color-ink-soft);
+}
+
+.author {
+  margin: 0;
+  color: var(--color-ink-soft);
+}
+
+.author a {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.actions {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.actionError {
+  margin: 0;
+  color: var(--color-danger-600);
+}
+
+.plan {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.cityGroup {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  min-width: 0;
+}
+
+.cityHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.cityMeta {
+  margin: 0;
+  color: var(--color-ink-mute);
+}
+
+.day {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-line);
+  min-width: 0;
+}
+
+.dayTitle {
+  margin: 0;
+}
+
+.dayNotes {
+  margin: 0;
+  color: var(--color-ink-soft);
+}
+
+.note {
+  margin: 0;
+  color: var(--color-ink-mute);
+}
+
+.transport {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  display: grid;
+  gap: var(--space-1);
+  border-radius: var(--radius-control);
+  background: var(--color-page);
+  color: var(--color-ink-soft);
+}
+
+.activities {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.activity {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--color-page);
+  min-width: 0;
+}
+
+.activityHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+}
+
+.activityName {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.activityMeta {
+  color: var(--color-ink-mute);
+}
+
+.activityText {
+  margin: 0;
+  color: var(--color-ink-soft);
+}
+
+.budget {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  min-width: 0;
+}
+
+.budgetTotal {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.budgetNote {
+  color: var(--color-ink-mute);
+  font-weight: 400;
+}
+
+.budgetGrid {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.budgetList {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.budgetRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--color-ink-soft);
+}
+
+.budgetRow dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+@media (min-width: 640px) {
+  .page {
+    padding: var(--space-8) var(--space-6) var(--space-16);
+  }
+
+  .budgetGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .budgetGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
