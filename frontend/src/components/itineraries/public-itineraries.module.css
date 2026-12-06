@@ -1,0 +1,188 @@
+.page {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-12);
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.headerText {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--color-ink-mute);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.card {
+  min-width: 0;
+}
+
+.paginationWrap {
+  padding-top: var(--space-2);
+}
+
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-right: var(--space-4);
+}
+
+.budget {
+  margin: 0;
+  color: var(--color-ink-soft);
+}
+
+.days {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.dayList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.dayCard {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  min-width: 0;
+}
+
+.dayHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.dayNumber {
+  font-weight: 700;
+}
+
+.dayNotes {
+  margin: 0;
+  color: var(--color-ink-soft);
+}
+
+.dayEmpty {
+  margin: 0;
+  color: var(--color-ink-mute);
+}
+
+.activityList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.activity {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--color-page);
+  min-width: 0;
+}
+
+.activityHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.activityName {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.activityTime {
+  color: var(--color-ink-mute);
+}
+
+.activityText {
+  margin: 0;
+  color: var(--color-ink-soft);
+}
+
+.footerNote {
+  margin: 0;
+  color: var(--color-ink-mute);
+}
+
+.skeletonList {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.skeletonCard {
+  padding: var(--space-5);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-box);
+  background: var(--color-surface);
+  display: grid;
+  gap: var(--space-3);
+}
+
+@media (min-width: 640px) {
+  .page {
+    padding: var(--space-8) var(--space-6) var(--space-16);
+  }
+}
+
+@media (min-width: 640px) {
+  .list,
+  .skeletonList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .list,
+  .skeletonList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .list,
+  .skeletonList {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

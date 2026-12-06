@@ -14,6 +14,7 @@ import {
   formatTime,
   localDate,
   minorUnits,
+  parseMoney,
   minutesBetween,
   zoneLabel,
 } from './format';
@@ -95,6 +96,28 @@ describe('formatMoney', () => {
     [1234567, 'KWD', `KWD${NBSP}1,234.567`],
   ])('formats %i minor units of %s', (amount, currency, text) => {
     expect(formatMoney(amount, currency)).toBe(text);
+  });
+
+  describe('parseMoney', () => {
+    it.each([
+      ['12.50', 'USD', 1250],
+      ['0.29', 'USD', 29],
+      ['5000', 'JPY', 5000],
+      ['1.234', 'KWD', 1234],
+      [' 12.5 ', 'USD', 1250],
+    ])(
+      'parses %s %s without floating-point rounding',
+      (text, currency, amount) => {
+        expect(parseMoney(text, currency)).toBe(amount);
+      },
+    );
+
+    it.each(['', '-1', '1e2', '1,000', '0.001', '9007199254740992'])(
+      'rejects malformed, excessive precision or unsafe input %j',
+      (text) => {
+        expect(() => parseMoney(text, 'USD')).toThrow(RangeError);
+      },
+    );
   });
 
   it('shows the currency code on request', () => {
