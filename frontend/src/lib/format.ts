@@ -81,6 +81,20 @@ export function formatMoney(
   }).format(amountMinor / 10 ** minorUnits(currency));
 }
 
+/** Decimal input in its own currency, converted exactly; rejects rounding and unsafe amounts. */
+export function parseMoney(text: string, currency: string): number {
+  const digits = minorUnits(currency);
+  const match = /^(\d+)(?:\.(\d+))?$/.exec(text.trim());
+  if (!match || (match[2]?.length ?? 0) > digits) {
+    throw new RangeError(`Invalid amount for ${currency}: ${text}`);
+  }
+  const amount = BigInt(match[1] + (match[2] ?? '').padEnd(digits, '0'));
+  if (amount > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new RangeError(`Amount exceeds the safe integer range: ${text}`);
+  }
+  return Number(amount);
+}
+
 const DATE_STYLES = {
   short: { month: 'short', day: 'numeric' },
   medium: { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' },
