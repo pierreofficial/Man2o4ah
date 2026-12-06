@@ -37,6 +37,21 @@ test.describe('blog page', () => {
       await expect(card).toBeVisible();
       await expect(card).toHaveAttribute('href', `/blog/${post._id}`);
       await expect(card).toHaveAccessibleDescription(/A short body/);
+
+      // DESIGN section 13: h1 then card h2s, never a skipped level.
+      await expect(
+        page.getByRole('heading', { level: 2, name: marker }),
+      ).toBeVisible();
+      const headingLevels = await page
+        .locator('h1, h2, h3, h4, h5, h6')
+        .evaluateAll((nodes) => nodes.map((node) => Number(node.tagName[1])));
+      expect(headingLevels[0]).toBe(1);
+      expect(
+        headingLevels.filter(
+          (level, index) => index > 0 && level > headingLevels[index - 1] + 1,
+        ),
+        `heading order: ${headingLevels.join(' > ')}`,
+      ).toEqual([]);
     } finally {
       await deletePost(request, post._id);
     }
@@ -78,6 +93,77 @@ test.describe('blog page', () => {
     } finally {
       await deletePost(request, post._id);
     }
+  });
+
+  test('keeps the keyword field in sync with back/forward and Clear filters', async ({
+    page,
+    api,
+    request,
+  }) => {
+    const marker = `Synced story ${randomUUID().slice(0, 8)}`;
+    const post = await api.createPost({
+      title: marker,
+      body: 'Synced body.',
+      status: 'published',
+    });
+
+    try {
+      const input = page.getByRole('searchbox', { name: 'Search posts' });
+      await page.goto('/blog');
+      await input.fill(marker);
+      await page.getByRole('button', { name: 'Search' }).click();
+      await expect(page).toHaveURL(
+        (url) => url.searchParams.get('q') === marker,
+      );
+
+      await page.goBack();
+      await expect(page).toHaveURL('/blog');
+      await expect(input).toHaveValue('');
+
+      await page.goForward();
+      await expect(input).toHaveValue(marker);
+
+      await page.goto(`/blog?q=no-such-place-${randomUUID()}`);
+      await page.getByRole('link', { name: 'Clear filters' }).click();
+      await expect(page).toHaveURL('/blog');
+      await expect(input).toHaveValue('');
+    } finally {
+      await deletePost(request, post._id);
+    }
+  });
+
+  test('rejects an over-limit keyword inline without navigating', async ({
+    page,
+  }) => {
+    const tooLong = 'a'.repeat(151);
+    await page.goto('/blog');
+    const input = page.getByRole('searchbox', { name: 'Search posts' });
+    await input.fill(tooLong);
+    await page.getByRole('button', { name: 'Search' }).click();
+
+    await expect(page).toHaveURL('/blog');
+    await expect(input).toHaveValue(tooLong);
+    await expect(
+      page.getByRole('search', { name: 'Search posts' }).getByRole('alert'),
+    ).toContainText('150');
+  });
+
+  test('handles an over-limit keyword shared in the URL explicitly', async ({
+    page,
+  }) => {
+    const tooLong = 'a'.repeat(151);
+    await page.goto(`/blog?q=${tooLong}`);
+
+    await expect(
+      page.getByRole('searchbox', { name: 'Search posts' }),
+    ).toHaveValue(tooLong);
+    await expect(
+      page.getByRole('search', { name: 'Search posts' }).getByRole('alert'),
+    ).toContainText('150');
+    await expect(
+      page.getByRole('heading', { name: 'Search keyword is too long' }),
+    ).toBeVisible();
+    await expect(page.getByText("We couldn't load the blog")).toHaveCount(0);
   });
 
   test('paginates ten posts per page', async ({ page, api, request }) => {
