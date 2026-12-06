@@ -372,17 +372,11 @@ test('guests are redirected to login with next param', async ({
 
 for (const role of ['user', 'airline_moderator', 'hotel_moderator'] as const) {
   test.describe(`${role} cannot access new provider page`, () => {
-    test.use({
-      role,
-      expectedNetworkErrors: [
-        // /no-access returns HTTP 404 until FE-50 is merged onto develop.
-        { url: '/no-access', method: 'GET', status: 404, required: true },
-      ],
-    });
+    test.use({ role });
 
     test(`redirects ${role} to /no-access`, async ({ page }) => {
       await page.goto('/admin/providers/new?type=airline');
-      await expect(page).toHaveURL(/\/no-access$/);
+      await expect(page).toHaveURL(/\/no-access/);
       await expect(
         page.getByRole('heading', { name: 'New provider', exact: true }),
       ).toHaveCount(0);

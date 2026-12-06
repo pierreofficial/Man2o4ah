@@ -24,8 +24,8 @@ ask the team lead, then add it here in the same PR.
 (P01-P52, X01-X10, F-1-F-14; 24 Nov 2026, v2, **draft for team leader approval**) and
 [_Frontend diagrams_](docs/design/Frontend-Diagrams.pdf) (24 Nov 2026) are preserved as supplied.
 Their presence is not approval of every proposal. Use current requirements, decisions and the data
-model before these dated references: for example, their chosen-currency checkout proposal does not
-override PAY-04's USD booking/payment contract. "Wireframes" remains unsupplied; these two PDFs do
+model before these dated references: for example, chosen-currency checkout follows the TA decision in
+`docs/DECISIONS.md` §23 (USD until its tickets land), not the PDF's details. "Wireframes" remains unsupplied; these two PDFs do
 not replace it or approve an unspecified page design. Ask the team lead about missing or conflicting
 page/flow design before implementing it.
 This file says how pages look. It never changes what they contain.
@@ -579,6 +579,9 @@ Each component below appears in the mockups. The last column says where.
 | `ErrorBanner`     | `danger-50` fill, `1px danger-600/30` border, `12px` radius, `16px` padding, `danger-600` icon + `.type-body-sm` message + inline "Try again" `Button`                                                  | all                 |
 | `ImageUploader`   | Label (`.type-label`) over a drop zone: `page` background, `1px dashed line-strong`, `18px` radius, `min-height: 120px`, `32px` `ImagePlus` icon in `ink-mute`, `.type-body-sm` text "Drag images here or **choose files**" and a `.type-caption` hint "JPG or PNG, up to 5 MB · {remaining} of {max} left"; the whole zone is one button (Enter/Space opens the file dialog). Drag-active = `accent-tint` with `ink` text; disabled (limit reached or `disabled`) = `surface-sunken`, `aria-disabled`, not focusable. Problems (wrong type, over 5 MB, too many) list inline under the zone with `role="alert"`, never as toasts. Tiles are 96 by 80px, `12px` radius: a pending file shows a local preview, its name and a `4px` progress bar (`line` track, `navy-700` fill, `role="progressbar"`); a failed one shows the server message with "Retry" and "Remove" (Retry checks the image limit again and refuses when the slots have since been filled); saved images carry a 44px `IconButton` (`X`, "Remove image {n}") that opens a destructive `ConfirmDialog`, then a toast. One file uploads at a time. `max` of 1 is a replace mode ("Drag a logo here or choose a file" / "Replace logo") | Forms with images |
 | `ImageGallery`    | Grid of 4:3 thumbnail buttons (`14px` radius, `object-fit: cover`, `loading="lazy"`, name "Open image {n} of {total}: {alt}"). Opens a lightbox on the `Dialog` widened to `min(960px, 100vw - 32px)`: the image (`max-height: 70vh`, `object-fit: contain`), "Image {n} of {total}" (`.type-caption`, `aria-live="polite"`), Previous and Next `IconButton`s (disabled at the ends, no wrap-around) and the Left and Right arrow keys; Escape closes and focus returns to the thumbnail. A missing or broken image becomes the section 8 missing-photo box. No images renders nothing | Details, Blog |
+| `Price`           | One amount in the currency the API returned with it (`.num`, `ink`, the amount never wraps). Sizes: `md` 16px 600 (default), `lg` `.type-price`, `xl` `.type-price-lg` (with its section 4 mobile size). Optional prefix ("From") and suffix ("/ night") in `.type-caption` `ink-mute`. One line of text: no conversion and no second price. Not interactive | Search, Details, Booking summary |
+| `FlightTime`      | A `<time>` in the airport's own zone: optional airport code and the 24-hour time (`.type-label`, `ink`), then the date ("Jan 12", can be hidden) and the offset ("GMT+2") in `.type-caption` `ink-mute`; numbers in `.num`. A time on another day than departure adds a small "+1" ("−1") with hidden text "arrives the next day" / "2 days later" / "the previous day" / "2 days earlier". Not interactive | Search, Details, Booking summary |
+| `Duration`        | The time between two instants as "4h 15m" ("1d 1h 5m") in `.num`, inheriting the surrounding text style; the visible form is hidden from screen readers, which read "4 hours 15 minutes". Optional 16px plane icon (decorative) with a 4px gap. Not interactive | Search, Details |
 
 
 ### DateRangePicker interaction
@@ -951,7 +954,7 @@ html { font-family: var(--font-sans); font-size: 16px; line-height: 1.5; color: 
 | Styling             | CSS Modules + the variables in Appendix A                      | Implemented in FE-52; approval provenance in §17 |
 | Fonts               | Cormorant Garamond (500, 600) and Plus Jakarta Sans (400, 500, 600, 700) via the font loader | Implemented in FE-52; approval provenance in §17 |
 | Icons               | lucide-react through the shared [Icon wrapper](frontend/src/components/ui/icon.tsx) | Implemented in FE-52; approval provenance in §17 |
-| Currency display    | Flight/hotel prices, payments and refunds stay in USD (PAY-04); itinerary budgets use the supported currencies and conversion rules in ITN-18 | Required by PAY-04 / ITN-18 |
+| Currency display    | Every amount is shown in the currency the API returns with it. Today flight/hotel prices, payments and refunds are USD; after the `docs/DECISIONS.md` §23 tickets each booking is in the user's chosen currency. Itinerary budgets use the supported currencies and conversion rules in ITN-18 | `docs/DECISIONS.md` §23 (TA decision replacing PAY-04) / ITN-18 |
 
 ## Components
 

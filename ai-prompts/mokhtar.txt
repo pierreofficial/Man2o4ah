@@ -336,7 +336,7 @@ Tool: OpenCode
 Related Requirement: ITN-05
 
 Prompt:
-We received updated code review feedback ("Changes needed � ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`). Please implement the following exact fixes and write the missing tests following TDD:
+We received updated code review feedback ("Changes needed � ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`). Please implement the following exact fixes and write the missing tests following TDD:
 
 ### 1. Fix `notes: null` and Pipeline Spread
 * **Issue:** Adding a day without `notes` still stores and returns `"notes": null` because the last push reformatted `addDay` without conditionally omitting the key.
@@ -373,7 +373,7 @@ Tool: OpenCode
 Related Requirement: ITN-05
 
 Prompt:
-We received the latest code review feedback ("Changes needed � ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`)[cite: 6, 14]. Please implement these final corrections and missing tests strictly following the instructions:
+We received the latest code review feedback ("Changes needed � ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`)[cite: 6, 14]. Please implement these final corrections and missing tests strictly following the instructions:
 
 ### 1. Fix the Remaining Fake Service Parity Gaps (`itineraries.fake.ts`)
 Align `FakeItinerariesService` behavior completely with the real service:
@@ -386,7 +386,7 @@ Align `FakeItinerariesService` behavior completely with the real service:
 * **Fix:** Add an explicit test for `updateDay` / `PATCH` with `"$100 for dinner"` to verify it is updated and stored verbatim[cite: 14].
 
 ### 3. Git Workflow Reminder (Red Test Commit Rule)
-* Note the reviewer's tip: *�push the red test as its own commit first next time�*[cite: 14]. Ensure you make clean, atomic commits moving forward (e.g., adding/committing failing tests first before committing the implementation fix).
+* Note the reviewer's tip: *�push the red test as its own commit first next time�*[cite: 14]. Ensure you make clean, atomic commits moving forward (e.g., adding/committing failing tests first before committing the implementation fix).
 
 ### 4. Format, Verify, and Push to Update PR #154
 1. Run `npm run format` and the full verification suite (`npm run verify`) to confirm Prettier, `oxlint`, typechecking, all tests, and build pass cleanly with 0 errors[cite: 2, 10].
@@ -403,7 +403,7 @@ Tool: OpenCode
 Related Requirement: ITN-05
 
 Prompt:
-We received updated code review feedback ("Changes needed � ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`)[cite: 6, 14]. Please implement these final corrections and missing tests strictly following the instructions:
+We received updated code review feedback ("Changes needed � ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`)[cite: 6, 14]. Please implement these final corrections and missing tests strictly following the instructions:
 
 ### 1. Validation Order Fix in `itineraries.fake.ts`
 * **What happens right now:** Adding a **61st day** with a **valid city** and **2001-character `notes`** triggers the **days (60-day cap)** error in the fake, whereas the real service triggers the **`notes` validation error** first.
@@ -1237,6 +1237,336 @@ Attached file: `C:\Users\moham\Downloads\SELF_REVIEW_PROMPT (2).md`
 
 How the output was used:
 Branched feature/ACC-11-booking-access-admin-account cleanly from develop (all four dependencies merged); implemented real read-only listForAdmin in FlightBookingsService and HotelBookingsService with status/date filters, projection, deterministic paging and mapping; aligned both booking fakes' tie order; added integration, composition, boundary and real-vs-fake parity specs; ran npm run format and npm run verify (3289 tests green); logged prompt and opened PR with self-review report.
+================================================
+
+================================================
+Date: 2026-12-06
+Student: Mokhtar
+Tool: Opencode
+Related Requirement: FE-50
+
+Prompt:
+You are a Senior Frontend Engineer shipping Milestone 3 tickets rapidly and cleanly.
+
+### Speed vs. Quality Rules (Strict)
+1. **No long research loops:** Do NOT write research reports or read dozens of files. Read only the directly relevant files (`requireRole`, `landingFor`, `DESIGN.md`/`frontend.md` snippet, and 1 prompt log entry) and start writing code right away.
+2. **Targeted verification only (no redundant full-suite runs):** Run ONLY:
+   - Your new Playwright E2E spec `npx playwright test e2e/pages/no-access.spec.ts` (which automatically runs `FE-82` `checkPage` at `375px`, `768px`, `1280px`, `axe` serious/critical scan, and console error checks)
+   - Frontend typecheck & lint (`npm run verify` or the exact CI `Frontend` + `Prompt log entry` checks once before pushing).
+3. **Mandatory PR + Prompt Log + Screenshots:** Every ticket gets its own branch, prompt log entry (so `PR checks / Prompt log entry` passes on the first push), real browser screenshots embedded/attached in the PR description, and an open PR into `develop`.
+
+---
+
+### Ticket Specification: FE-50 — No access page
+- **Summary:** Shown when a logged-in user opens a page that belongs to another role.
+- **Type:** Page · **Size:** S · **Package:** 6 · **Itineraries** · **Owner:** Mokhtar
+- **Requirements:** `GEN-16`
+- **Route:**
+  - URL: shown on another role's page (rendered inline/by guard when role mismatches)
+  - Access: Logged in
+  - Rendering: Static
+  - Links out: role landing (`landingFor`)
+- **Expected Output:**
+  - Displays `"This page is for <role>"` (or exact wording per `DESIGN.md` / `frontend.md`) with a clear link to the user's own home (`landingFor`).
+  - Integrated into `requireRole` and the role-area check in the route guard (check existing `requireRole` / auth guard implementation so all role-protected routes render this cleanly instead of a broken redirect or raw error, and keep `page-guards.test.ts` green).
+- **Backend Endpoints Used:** None
+- **UI:**
+  - Components: message, link (using existing `src/components/ui/` primitives and `DESIGN.md` typography/layout)
+  - States: —
+  - Confirmations / toasts: —
+- **Tests:**
+  - Component (Vitest + Testing Library): — (if `requireRole` / guard unit tests exist, update/keep them green)
+  - Playwright page test `frontend/e2e/pages/no-access.spec.ts`:
+    1. Airline moderator opening `/bookings` sees the no-access page and link to their role landing
+    2. Admin opening `/moderator/hotel` sees the no-access page and link to their role landing
+  - Shared checks (automatic, `FE-82` fixture via `checkPage(page)`): no horizontal overflow at `375`, `768`, and `1280` px; `axe` scan with no serious or critical issues; no console errors.
+- **Dependencies & Blocks:** Depends on `#239` (`FE-81`), `#240` (`FE-82`), `#292` (`FE-52`); Blocks `#300` (`FE-66`), `#307` (`WIRE-01`).
+- **Branch:** `feature/FE-50-no-access-page`
+- **PR Title:** `FE-50: No access page`
+
+---
+
+### Fast Execution Checklist (Follow in Order)
+1. **Branch:** Checkout/create `feature/FE-50-no-access-page` from updated `develop`.
+2. **Inspect Guard & Build:** Locate `requireRole`, `landingFor`, and the role-area guard in `frontend/src/`. Build the clean, static No Access component/view matching `DESIGN.md` and wire it into `requireRole` and the role-area route guard.
+3. **Add Prompt Log Entry:** Check `.github/workflows/` and 1 existing prompt log entry, then add the required prompt log entry for `FE-50` in the exact expected path and format so CI passes immediately.
+4. **Write & Run Playwright E2E + CI Checks:**
+   - Create `frontend/e2e/pages/no-access.spec.ts` testing airline moderator -> `/bookings` and admin -> `/moderator/hotel`, including `checkPage(page)`.
+   - Run `npx playwright test e2e/pages/no-access.spec.ts` and the exact CI `Frontend` + `Prompt log entry` checks locally until green.
+5. **Capture Real Screenshots:** Use Playwright to take real screenshots of the No Access page on desktop (`1280px`) and mobile (`375px`) (e.g., airline moderator on `/bookings` and/or admin on `/moderator/hotel`).
+6. **Commit, Push & Open PR:**
+   - Commit with Conventional Commits ending in `GEN-16` (e.g., `feat(auth): add no-access page for role guard GEN-16`).
+   - Push `feature/FE-50-no-access-page` to `origin`.
+   - Open the PR into `develop` titled `FE-50: No access page` with a concise summary, test/CI verification results, and the captured screenshots included in the PR description. (If `gh` CLI lacks auth in your shell, output the exact `gh pr create` command and screenshot file paths.)
+
+How the output was used:
+Added /no-access page, role-aware requireRole redirect, auth guard tests, no-access Playwright spec and screenshots; committed on feature/FE-50-no-access-page.
+================================================
+
+================================================
+Date: 2026-12-06
+Student: Mokhtar
+Tool: Opencode
+Related Requirement: FE-50
+
+Prompt:
+You are a Senior Frontend Engineer resolving the pre-merge review finding on **PR #363 (`FE-50: No access page`, head `eee639d`, ticket `#290`)**.
+
+### Context & Speed Rules
+- **All CI checks are already green and there are NO code bugs.** Do NOT rewrite working code, do NOT rebase/force-push, and do NOT run slow full-repo test suites.
+- The **only** blocker is `DECISIONS §11` / frontend guidance introduction: PR #363 modifies files outside package 6—specifically:
+  1. `FE-81` / package 1's shared authentication contract (owned by **Kareem**)
+  2. Package 7's My Posts / Providers page tests (owned by **Mostafa**)
+  and their explicit agreement must be documented in the PR, ticket `#290` comments, or the prompt log entry before merging.
+
+---
+
+### Fast Action Steps
+1. **Inspect Cross-Package Diff Only:**
+   - Run `git diff 4e74fa0d..eee639d --stat` to list the exact files modified in package 1 (`FE-81` auth contract) and package 7 (My Posts / Providers tests).
+2. **Update the `FE-50` Prompt Log Entry:**
+   - Update the prompt log file for `FE-50` to explicitly document the cross-package changes (`FE-81` shared auth contract & package 7 My Posts/Providers page tests) and record the required owner sign-off tracking for **Kareem** (package 1) and **Mostafa** (package 7) per `DECISIONS §11`.
+   - Run only the prompt-log CI check / fast lint check to verify it passes.
+3. **Commit & Push:**
+   - Commit the prompt log update on `feature/FE-50-no-access-page` using a Conventional Commit ending in `GEN-16` (e.g., `docs(prompts): record cross-package owner sign-off requirement for FE-50 GEN-16`) and push normally (`git push origin feature/FE-50-no-access-page`).
+4. **Update PR #363 & Draft Owner Sign-Off Comment:**
+   - Update PR #363's description via `gh pr edit 363` to include a dedicated **Cross-Package Ownership Sign-Off (`DECISIONS §11`)** section listing the exact package 1 (`FE-81`) and package 7 files modified, why the `GEN-16` role-guard integration requires them, and explicit sign-off checkboxes for **Kareem** and **Mostafa**.
+   - Also output a concise, ready-to-paste comment tagging Kareem and Mostafa for PR #363 and ticket `#290` so their approval is recorded on the record as soon as they reply.
+
+How the output was used:
+Documented the cross-package files of PR #363 and the DECISIONS §11 sign-offs in the prompt log and PR description. Cross-package changes: package 1 / FE-81 shared auth contract (frontend/src/lib/auth.ts, frontend/src/lib/auth.test.ts) and package 7 page tests (frontend/e2e/pages/my-posts.spec.ts, new-provider.spec.ts, providers.spec.ts). Pending owner sign-off: Kareem (package 1) and Mostafa (package 7).
+================================================
+
+================================================
+Date: 2026-12-06
+Student: Mokhtar
+Tool: Opencode
+Related Requirement: none
+
+Prompt:
+pull the latest data and real all the project and all the rules and everything
+
+How the output was used:
+Answer only, no project files changed: moved off the deleted feature/ACC-11 branch onto develop and fast-forwarded 426 commits, then read the rules, skill references, decisions, design system and data model.
+================================================
+
+================================================
+Date: 2026-12-06
+Student: Mokhtar
+Tool: Opencode
+Related Requirement: FE-06
+
+Prompt:
+You are a Senior Frontend Engineer working on Milestone 3 of our travel platform at:
+`C:\Users\moham\Desktop\software project`
+
+Your task is to implement and verify ticket **FE-06: Public itineraries page** (`/explore`), run all tests, capture real frontend screenshots, and **create a Pull Request into `develop` with screenshots attached/included** (do not stop after writing code).
+
+---
+
+### 0. Mandatory First Reads & Team Rules
+Read these files first so you follow every repo rule:
+1. `C:\Users\moham\Desktop\software project\README.md` ("Team rules", lines 150–213)
+2. `C:\Users\moham\Desktop\software project\docs\ai\skills/travel-platform/SKILL.md` (lines 1–98), `docs/ai/skills/travel-platform/references/frontend.md`, and `DESIGN.md`
+3. Team reference PDFs / docs for pages, flows, and wireframes ("Frontend pages and flows", "Frontend diagrams", "Wireframes")
+
+Follow team rules strictly:
+- **Branch:** `feature/FE-06-public-itineraries` (from `develop` / updated base)
+- **PR target:** `develop`
+- **PR title:** `FE-06: Public itineraries page`
+- **Commits:** Conventional Commits ending in the requirement ID (e.g., `ITN-21` / `GEN-05`)
+- **Verification:** Run `npm run verify` (and targeted Vitest + Playwright tests) before pushing; stay in your module; backend enforces everything (`GEN-13`), frontend checks are UX only.
+
+---
+
+### 1. Exact Backend & Frontend Contracts to Use
+
+#### Backend Endpoints & Query Params
+1. `GET /api/itineraries/public/search` (`ITN-20`, `ITN-21`, `@Public()`)
+   - Query params (`PublicSearchQueryDto` extends `PaginationQueryDto`):
+     - `q?: string` — case-insensitive keyword on title, country, and city
+     - `countryCode?: string` — 2 uppercase letters (e.g. `EG`)
+     - `cityId?: string` — city ID (e.g. `cairo`)
+     - `minDays?: number` — integer `>= 1`
+     - `maxDays?: number` — integer `>= 1`
+     - `page?: number` — default `1`, `>= 1`
+     - `limit?: number` — default `10`, `1..50` (`GEN-05`)
+   - Response (`PaginatedPublicItinerarySearchResponseDto`):
+     `{ items: PublicItinerarySearchItemResponseDto[], page, limit, total, totalPages }`
+   - Each item has ONLY:
+     `_id`, `ownerId`, `title`, `countryCodes: string[]`, `startDate: string` (`YYYY-MM-DD`), `dayCount: number`, `cityIds: string[]`, `updatedAt: string`.
+     *(Important: there is NO `authorName` and NO `cover` image in the search item DTO—handle missing cover gracefully with a clean visual fallback and display available fields accurately without inventing data.)*
+2. `GET /api/countries` (`GEN-12`, `@Public()`) -> `{ items: { _id, name, currency }[], page, limit, total, totalPages }` (`q`, `page`, `limit`)
+3. `GET /api/cities` (`GEN-12`, `@Public()`) -> `{ items: { _id, name, countryCode }[], page, limit, total, totalPages }` (`q`, `countryCode`, `page`, `limit`)
+
+#### Existing Frontend Patterns & Components to Reuse
+- Types: `frontend/src/lib/api/schema.d.ts` and `frontend/src/lib/api/types.ts` (`Schemas['PaginatedPublicItinerarySearchResponseDto']`, `Schemas['CountryResponseDto']`, `Schemas['CityResponseDto']`). Keep `schema.d.ts` compatible with `frontend/src/lib/api/schema.test.ts`.
+- Data/SSR helpers: `frontend/src/lib/api/server.ts` (`serverFetch` / `publicFetch`), `frontend/src/lib/api/query.ts` (`withQuery`), `frontend/src/lib/api/errors.ts` (`ApiError`, `isApiError`). Mirror clean server/list patterns such as `frontend/src/app/blog/mine/data.ts` and `frontend/src/app/blog/mine/page.tsx`.
+- UI building blocks in `frontend/src/components/ui/`: `Button`, `TextLink`, `Skeleton`, `EmptyState`, `ErrorBanner`, `Pagination`, `TextField`, `SelectField`, and `PhotoCard` (`href="/explore/..."` or shared itinerary card). Make sure the **itinerary card** is built cleanly as a reusable component so Home and the author page can reuse it.
+
+---
+
+### 2. Step-by-Step Execution Plan
+
+#### Phase A — Detailed Technical Plan (Output First)
+Write a clear, complete technical design for `/explore?q&country&city&minDays&maxDays&page`:
+- SSR rendering & URL search param synchronization (`q`, `countryCode`/`country`, `cityId`/`city`, `minDays`, `maxDays`, `page`)
+- Filter interactions, `minDays > maxDays` validation/error handling, pagination links (`hrefFor`), and links out to `P07`
+- Shared itinerary card design (cover fallback, day count, countries/cities, link to `P07`)
+- States: loading skeleton, error box with **"Try again"** that keeps the current URL/query params, and empty state with a next action
+
+#### Phase B — Implementation
+1. Checkout/create branch `feature/FE-06-public-itineraries` from `develop`.
+2. Build `/explore` page (`frontend/src/app/explore/page.tsx` + supporting modules/components), shared itinerary card component, filter controls, pagination, loading skeleton, error banner with "Try again" preserving URL params, and empty state with next action.
+3. Ensure compatibility with `frontend/src/app/page-guards.test.ts` and `DESIGN.md` / `frontend.md`.
+
+#### Phase C — Tests & Real Browser Screenshots
+1. Add Vitest + Testing Library unit/component tests for the shared itinerary card (verifying cover fallback and day count rendering, plus accessibility).
+2. Add Playwright E2E test `frontend/e2e/pages/public-itineraries.spec.ts` covering:
+   - Search by keyword
+   - Filter by country
+   - `min > max` days error
+   - Itinerary card opening `P07`
+   - Automatic `FE-82` shared checks (`checkPage(page)`): no horizontal overflow at `375`, `768`, and `1280` px; `axe` scan with no `serious` or `critical` issues; no console errors.
+3. Run `npm run verify` and targeted Vitest/Playwright suites until green.
+4. Capture **real browser screenshots** of `/explore` (desktop `1280px` results view, mobile `375px` / tablet `768px` responsive views, empty state, and `min > max` days error / error state) and visually inspect them.
+
+#### Phase D — Git Commit, Push & PR with Screenshots (Mandatory)
+1. Stage and commit all changes on `feature/FE-06-public-itineraries` using Conventional Commits ending with the requirement ID (`ITN-21` / `GEN-05`).
+2. Push `feature/FE-06-public-itineraries` to `origin`.
+3. Create the Pull Request into `develop` with title `FE-06: Public itineraries page` and a complete PR description that includes:
+   - Summary of implementation & requirements (`ITN-21`, `GEN-05`, dependencies `#239` / `FE-81`, `#240` / `FE-82`, `#292` / `FE-52`, unblocks `#241`, `#250`, `#263`, `#311`)
+   - Test & `npm run verify` results
+   - **Attached / embedded screenshots** of the rendered frontend pages/states (and exact file paths/instructions if uploaded via UI/artifacts)
+4. **If `gh` CLI, git remote auth, or network access is unavailable in your environment:** do NOT silently skip PR creation. Explicitly report the exact error/blocker, list the exact screenshot files captured, and print the ready-to-run `git push` and `gh pr create --base develop --head feature/FE-06-public-itineraries --title "FE-06: Public itineraries page" ...` commands so I can run them immediately.
+
+How the output was used:
+Added /explore (filters, pagination, states), /explore/[id], the shared itinerary card, unit and Playwright tests and screenshots; commits c8e8640..7049d19 on feature/FE-06-public-itineraries, PR #362.
+================================================
+
+================================================
+Date: 2026-12-06
+Student: Mokhtar
+Tool: Opencode
+Related Requirement: FE-06
+
+Prompt:
+Our PR currently has these failing CI checks:
+1. `CI / Frontend (pull_request)` (failed after 1m)
+2. `PR checks / Prompt log entry (pull_request)` (failed after 5s)
+3. `CI / ci-ok (pull_request)` (aggregator check that fails because `CI / Frontend` failed)
+
+Move fast and fix both root causes without doing a broad repo tour:
+1. **Inspect the exact CI failures first:**
+   - Run `gh pr checks` and fetch the failed job logs via `gh run view <run-id> --log-failed` (or read `.github/workflows/` for `Frontend` and `Prompt log entry`) so you know the exact failing command/error immediately.
+2. **Fix `CI / Frontend`:**
+   - Fix the exact lint, typecheck, build, or test error shown in the `CI / Frontend` log, then run that exact command locally to verify it passes.
+3. **Fix `PR checks / Prompt log entry`:**
+   - Check the workflow rule and 1 existing merged prompt log entry, add/update the prompt log entry for **FE-06: Public itineraries page** in the exact expected path/format, and verify it passes the check.
+4. **Commit & Push:**
+   - Commit the fixes on the current PR branch (`feature/FE-06-public-itineraries`) using Conventional Commits ending in the requirement ID (`ITN-21`), and push to `origin`.
+   - Wait/check `gh pr checks` once after pushing to confirm `CI / Frontend`, `Prompt log entry`, and `ci-ok` are green.
+
+How the output was used:
+Fixed the ISR gate for non-PPR builds and appended the FE-06 prompt entries; committed on feature/FE-06-public-itineraries (PR #362).
+================================================
+
+================================================
+Date: 2026-12-06
+Student: Mokhtar
+Tool: Opencode
+Related Requirement: FE-06
+
+Prompt:
+You are a Senior Frontend Engineer resolving the pre-merge review findings on **PR #362 (`FE-06: Public itineraries page`, head `2c66ade`)**.
+
+### Critical Process & Speed Rules (Read First)
+1. **NO broad repo exploration or research reports.** Jump straight to the exact files touched in PR #362 (`git diff 4e74fa0d..2c66ade --stat`).
+2. **STRICT GIT HISTORY RULE (DECISIONS §12 / Testing §2):**
+   - **Do NOT rebase, amend, or force-push** to rewrite or conceal existing commits.
+   - For **every bug fix below**, follow **test-commit-before-code**:
+     1. First commit the failing regression test(s) (`test(...): add failing regression test for ... ITN-21`),
+     2. Then commit the production fix (`fix(...): ... ITN-21`).
+3. **Cross-module / Owner Coordination:** For items requiring Kareem's agreement (package 1 / `FE-82` ISR gate edit, the `2c66ade` history violation exemption, and the backend `authorName` contract gap), do NOT invent fake data or cross module boundaries—follow the exact instructions below.
+
+---
+
+### Exact Review Findings to Fix (Address Every One)
+
+#### 1. Bug: One-sided Day-Range Parsing (`minDays`-only or `maxDays`-only)
+- **Problem:** Day-range parsing currently rejects valid one-sided filters (e.g., `minDays=3` alone or `maxDays=7` alone). `ITN-21` and `PublicSearchQueryDto` allow each bound independently.
+- **Action:**
+  - Commit failing regression tests first covering `minDays`-only and `maxDays`-only parsing/filtering (alongside `minDays > maxDays` invalid case).
+  - Update day-range parsing to validate supplied bounds independently and compare `minDays > maxDays` **only when both exist**, then commit the fix.
+
+#### 2. Bug: Country & City `<select>` Controls Missing Empty/Clear Option
+- **Problem:** With state `''`, native selects display the first real country/city even when unfiltered, and once selected, users cannot clear a single filter independently.
+- **Action:**
+  - Commit failing test(s) first verifying `"Any country"` and `"Any city"` options exist with empty values and clearing one filter preserves the other active filters.
+  - Add selectable `"Any country"` and `"Any city"` empty options (`value=""`) to the country and city selects, then commit the fix.
+
+#### 3. Bug: Filter Form / Error State Stale on URL Navigation (Back/Forward & "Clear filters")
+- **Problem:** Filter state reads URL props only on mount, leaving client form inputs and validation error state stale on browser back/forward or clicking `"Clear filters"`.
+- **Action:**
+  - Commit failing test(s) first (Vitest and/or Playwright `e2e/pages/public-itineraries.spec.ts`) covering browser back/forward and `"Clear filters"` resetting inputs and error state.
+  - Synchronize client filter/error state with URL prop changes (or key/remount the filter form on canonical URL criteria per Frontend guidance §4), then commit the fix.
+
+#### 4. Bug: ISR Source Detection Matches Commented-Out Exports
+- **Problem:** A file containing `// export const revalidate = 300;` followed by `export const revalidate = false;` falsely passes the ISR check when `fallbackRevalidate` is absent.
+- **Action:**
+  - Commit a failing negative regression test first for `// export const revalidate = 300;\nexport const revalidate = false;`.
+  - Update the ISR export detector to strip comments / parse the active non-commented `export const revalidate` (or inspect compiled config per DECISIONS §12 / Testing §9) so commented-out exports are ignored and `revalidate = false` fails, then commit the fix.
+
+#### 5. Contract Gap: Missing `authorName` on Search Cards
+- **Problem:** `PublicItinerarySearchItemResponseDto` lacks `authorName`, so search cards omit author names required by `#246`.
+- **Action:**
+  - Do **not** invent mock/placeholder author names or modify backend/other modules outside package 6 without approval.
+  - Check whether an existing approved public endpoint/contract already exposes author names within allowed boundaries; if not, keep the card clean without fabricated names and draft a clear note/comment for Kareem & the ticket `#246` to either approve adding `authorName` to `PublicItinerarySearchItemResponseDto` or record an explicit ticket exception.
+
+#### 6. Rules & Documentation Updates (PR #362 & Prompt Log)
+- **Prompt Log Entry:** Update the prompt log entry for `FE-06` to record these review fixes, the package 1 / `FE-82` ISR gate touch, and the pending Kareem agreement items.
+- **PR #362 Description (`gh pr edit 362`):**
+  - Remove the outdated statement calling `check:isr` a current failing blocker/follow-up—accurately document the actual ISR gate repair and current CI status (`PASS ISR: /explore/[id]`).
+  - Explicitly list the 3 items flagged for Kareem's review/approval in the PR body/comment so nothing is hidden:
+    1. Owner agreement for touching `FE-82` / package 1 shared ISR gate files (`DECISIONS §11`)
+    2. Explicit exemption/acknowledgment for the earlier combined test+fix commit `2c66ade` (`DECISIONS §12 / Testing §2`)
+    3. Resolution or ticket exception for `authorName` in `GET /api/itineraries/public/search` (`#246`).
+
+---
+
+### Verification & Push
+1. Run the updated Vitest unit/component tests, `npx playwright test e2e/pages/public-itineraries.spec.ts`, and `npm run verify` (plus prompt-log check) until green.
+2. Push the new commits normally (`git push origin feature/FE-06-public-itineraries` — **never `--force`**) and update PR #362's description via `gh pr edit 362`.
+
+How the output was used:
+Fixed one-sided day ranges, selectable empty country/city filters, URL-driven filter state, and commented-out ISR exports (each with a failing test commit first); added the authorName contract note; touched the FE-82 ISR gate for the non-PPR fallback; pushed to PR #362. Pending Kareem agreement: FE-82 gate ownership, the combined test+fix commit 2c66ade, and authorName on the public search DTO (ticket 246).
+================================================
+
+================================================
+Date: 2026-12-06
+Student: Mokhtar
+Tool: Opencode
+Related Requirement: FE-06
+
+Prompt:
+Pre-merge review: FE-06 @ 9ee63b1
+Outcome: Changes needed
+
+Rule The filter form always places all five controls above results, including on mobile. DESIGN section 11 explicitly requires mobile filters in a drawer with a sticky "Show {resultCount} results" action, not a long filter page. Implement that mobile interaction using the shared primitives and add a browser assertion for it.
+Rule Search result cards leave PhotoCard's default h3 title under the page's h1, with no intervening h2. DESIGN section 13 forbids skipped heading levels. Expose/pass titleAs="h2" for this list, or introduce a real results section heading; assert the rendered heading order.
+Earlier findings are not repeated: the one-sided bounds, empty select options, navigation state and commented-export cases are repaired. The already-reported author-name contract gap, shared-gate owner agreement and original TDD-history issue remain pending; the new prompt explicitly acknowledges them.
+
+Validation: Full current diff, ticket #246, screenshots, exact-base rules/decisions/data model and dependent contracts inspected. Exact-head CI 47620699174 passed format, lint, typecheck, 701 unit/component tests, 109 browser checks, builds, ISR (PASS ISR: /explore/[id]) and production audit (0 vulnerabilities). PR checks pass. Local app tests not run; no backend service changed, so per-service coverage is not applicable.
+Merge gates: Required CI green; team-leader approval and previously reported agreements/resolution remain outstanding (REVIEW_REQUIRED).
+Advisory only; merge requires green required CI and the documented team leader's approval.
+
+Reviewed PR: #362
+Reviewed head: 9ee63b1c4da8d3e3aa8707b22da2409634b7e9ae
+Reviewed base: 4e74fa0d98a69b26957b37ad1ff7d0cc85b16527
+Review completed (UTC): 2026-12-06T08:05:22Z
+
+How the output was used:
+Implemented the mobile filter drawer (shared Dialog, sticky "Show {resultCount} results" action) and h2 result-card headings, with unit and Playwright assertions; committed on feature/FE-06-public-itineraries (PR #362).
 ================================================
 
 ================================================
