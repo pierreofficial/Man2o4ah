@@ -1078,18 +1078,7 @@ test('guests are redirected to login with next', async ({ request, page }) => {
 
 for (const role of ['user', 'airline_moderator', 'hotel_moderator'] as const) {
   test.describe(`non-admin role ${role}`, () => {
-    test.use({
-      role,
-      expectedNetworkErrors: [
-        // FE-50 /no-access page is not on develop yet, so requireRole('admin') redirect lands on HTTP 404.
-        {
-          url: '/no-access',
-          method: 'GET',
-          status: 404,
-          required: true,
-        },
-      ],
-    });
+    test.use({ role });
 
     test(`${role} is redirected to /no-access`, async ({ page }) => {
       const response = await page.goto('/admin/reports');
@@ -1100,7 +1089,7 @@ for (const role of ['user', 'airline_moderator', 'hotel_moderator'] as const) {
       await expect(
         page.getByRole('heading', { name: 'Reports', exact: true }),
       ).toHaveCount(0);
-      await expect(page).toHaveURL('/no-access');
+      await expect(page).toHaveURL('/no-access?role=admin');
     });
   });
 }
