@@ -6,7 +6,11 @@ export type ItineraryCardProps = {
   /** Itinerary id; the whole card links to its public page (P07). */
   id: string;
   title: string;
-  /** Author display name; absent on shared list items the backend does not send. */
+  /**
+   * Author display name. `GET /api/itineraries/public/search` does not send one
+   * yet (#246): pass it only when the backend contract provides it, never a
+   * fabricated placeholder. The detail endpoint already has `authorName`.
+   */
   authorName?: string | null;
   /** Country display names, e.g. `['Egypt']`. */
   countries?: string[];
