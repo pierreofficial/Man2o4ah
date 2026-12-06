@@ -4614,6 +4614,32 @@ Pierre confirmed Mostafa's agreement for correcting Reports role-access tests an
 Date: 2026-12-06
 Student: Pierre
 Tool: Copilot SDK in VS Code
+Related Requirement: FE-06
+
+Prompt:
+resolve conflict in 362
+
+How the output was used:
+Resolved PR #362's prompt-log conflict in an isolated worktree by preserving develop's original log bytes and appending the complete PR-only entries; merged develop without changing feature behavior.
+================================================
+
+================================================
+Date: 2026-12-06
+Student: Pierre
+Tool: Copilot SDK in VS Code
+Related Requirement: FE-06
+
+Prompt:
+Owner approval obtained; resolve, commit, and push
+
+How the output was used:
+Authorized the cross-package conflict resolution, verification, commit and push to PR #362's existing branch.
+================================================
+
+================================================
+Date: 2026-12-06
+Student: Pierre
+Tool: Copilot SDK in VS Code
 Related Requirement: FE-36
 
 Prompt:
@@ -4647,4 +4673,30 @@ try again
 
 How the output was used:
 Resumed FE-36 in its isolated worktree; completed rooms UI, exact USD-cent validation and tests. Focused tests: 98 passed. Real-backend browser checks and temporary screenshot capture: 8 passed, no retries. Captured desktop/mobile evidence in docs/screenshots/fe-36 and removed the temporary capture script before full verification.
+================================================
+
+================================================
+Date: 2026-12-06
+Student: Pierre
+Tool: Copilot SDK in VS Code
+Related Requirement: FE-36
+
+Prompt:
+resolve conflicts in 366
+
+How the output was used:
+Merged develop into isolated PR #366 and resolved the prompt-log conflict by preserving both complete histories without editing earlier entries.
+================================================
+
+================================================
+Date: 2026-12-06
+Student: Pierre
+Tool: Copilot SDK in VS Code
+Related Requirement: FE-36
+
+Prompt:
+Resolve, commit, and push
+
+How the output was used:
+Authorized verification, commit and push of the conflict resolution to PR #366.
 ================================================
