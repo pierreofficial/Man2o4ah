@@ -229,8 +229,33 @@ export function PostComments({
   );
 
   useEffect(() => {
-    void fetchComments(1);
-  }, [fetchComments]);
+    let cancelled = false;
+    apiFetch<Paginated<CommentItem>>(
+      `/posts/${encodeURIComponent(postId)}/comments?page=1&limit=${PAGE_SIZE}`,
+    )
+      .then((data) => {
+        if (cancelled) return;
+        setItems(data.items);
+        setPage(data.page);
+        setTotal(data.total);
+        setTotalPages(Math.max(1, data.totalPages));
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setLoadError(
+          isApiError(error)
+            ? error.message
+            : 'We could not load comments. Please try again.',
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [postId]);
 
   useEffect(() => {
     if (loading) return;
