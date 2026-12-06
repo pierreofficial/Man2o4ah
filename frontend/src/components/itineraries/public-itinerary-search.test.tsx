@@ -32,9 +32,8 @@ function renderSearch(
 }
 
 function optionValue(select: HTMLElement, name: string): string {
-  return (
-    within(select).getByRole('option', { name }) as HTMLOptionElement
-  ).value;
+  return (within(select).getByRole('option', { name }) as HTMLOptionElement)
+    .value;
 }
 
 beforeEach(() => {
