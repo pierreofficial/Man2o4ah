@@ -1092,7 +1092,14 @@ for (const role of ['user', 'airline_moderator', 'hotel_moderator'] as const) {
     });
 
     test(`${role} is redirected to /no-access`, async ({ page }) => {
-      await page.goto('/admin/reports');
+      const response = await page.goto('/admin/reports');
+      expect(response?.status()).toBe(200);
+      await expect(
+        page.getByRole('heading', { name: 'No access', exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: 'Reports', exact: true }),
+      ).toHaveCount(0);
       await expect(page).toHaveURL('/no-access');
     });
   });
