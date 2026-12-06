@@ -24,6 +24,8 @@ const VIEWER: Me = {
   name: 'Sara',
   email: 'sara@example.com',
   role: 'user',
+  status: 'active',
+  preferredCurrency: 'USD',
   mustChangePassword: false,
 };
 
