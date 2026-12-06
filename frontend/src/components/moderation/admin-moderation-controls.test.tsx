@@ -184,6 +184,8 @@ describe('AdminModerationControls', () => {
       expect(apiFetch).toHaveBeenCalledTimes(1);
 
       // Delete
+      const pendingDelete = deferred<void>();
+      vi.mocked(apiFetch).mockReturnValueOnce(pendingDelete.promise);
       await user.click(
         screen.getByRole('button', { name: `Delete ${targetType}` }),
       );
@@ -204,6 +206,15 @@ describe('AdminModerationControls', () => {
         { method: 'DELETE' },
       );
 
+      expect(revalidateModeratedContent).toHaveBeenCalledTimes(
+        targetType === 'post' || targetType === 'itinerary' ? 1 : 0,
+      );
+      pendingDelete.resolve();
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      );
+      await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
+
       if (targetType === 'post' || targetType === 'itinerary') {
         expect(revalidateModeratedContent).toHaveBeenCalledTimes(2);
         expect(revalidateModeratedContent).toHaveBeenLastCalledWith({
@@ -215,10 +226,6 @@ describe('AdminModerationControls', () => {
       } else {
         expect(revalidateModeratedContent).not.toHaveBeenCalled();
       }
-      await waitFor(() =>
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-      );
-      await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
 
       const deleteBtn = screen.getByRole('button', {
         name: `Delete ${targetType}`,
