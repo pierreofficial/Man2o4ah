@@ -69,6 +69,21 @@ test('searches public itineraries by keyword and shows the empty state', async (
     await expect(card).toHaveAttribute('href', `/explore/${created._id}`);
     await expect(card).toHaveAccessibleDescription(/Egypt · 3 days/);
 
+    // DESIGN section 13: the page h1 is followed by card h2s, never a skipped level.
+    await expect(
+      page.getByRole('heading', { level: 2, name: marker }),
+    ).toBeVisible();
+    const headingLevels = await page
+      .locator('h1, h2, h3, h4, h5, h6')
+      .evaluateAll((nodes) => nodes.map((node) => Number(node.tagName[1])));
+    expect(headingLevels[0]).toBe(1);
+    expect(
+      headingLevels.filter(
+        (level, index) => index > 0 && level > headingLevels[index - 1] + 1,
+      ),
+      `heading order: ${headingLevels.join(' > ')}`,
+    ).toEqual([]);
+
     // A keyword that matches nothing shows the empty state with a way out.
     await page.goto(`/explore?q=no-such-place-${randomUUID()}`);
     await expect(
@@ -159,6 +174,64 @@ test('resets filters when the URL changes (Clear filters and back)', async ({
   await page.goBack();
   await expect(page).toHaveURL('/explore?q=no-such-place');
   await expect(page.getByLabel('Keyword')).toHaveValue('no-such-place');
+});
+
+test.describe('mobile filters', () => {
+  test.use({ viewport: { width: 375, height: 520 } });
+
+  test('open in a drawer with a sticky "Show {resultCount} results" action', async ({
+    page,
+    api,
+    request,
+  }) => {
+    const marker = `Drawer ${randomUUID().slice(0, 8)}`;
+    const created = await createPublicItinerary(api, request, {
+      title: marker,
+      countryCodes: ['EG'],
+      days: 2,
+    });
+
+    try {
+      await page.goto(`/explore?q=${encodeURIComponent(marker)}`);
+      await expect(page.getByRole('link', { name: marker })).toBeVisible();
+
+      // Filters live behind one trigger, not in a long page above the results.
+      await page.getByRole('button', { name: 'Filters' }).click();
+      const drawer = page.getByRole('dialog', { name: 'Filters' });
+      await expect(drawer).toBeVisible();
+      for (const label of [
+        'Keyword',
+        'Country',
+        'City',
+        'Min days',
+        'Max days',
+      ]) {
+        await expect(drawer.getByLabel(label)).toBeVisible();
+      }
+
+      const action = drawer.getByRole('button', {
+        name: /^Show \d+ results$/,
+      });
+      await expect(drawer.getByTestId('filter-drawer-action')).toHaveCSS(
+        'position',
+        'sticky',
+      );
+      await expect(action).toBeInViewport({ ratio: 1 });
+
+      // The sticky action applies the filters and closes the drawer.
+      await drawer.getByLabel('Min days').fill('1');
+      await action.click();
+      await expect(page).toHaveURL(
+        (url) =>
+          url.pathname === '/explore' &&
+          url.searchParams.get('q') === marker &&
+          url.searchParams.get('minDays') === '1',
+      );
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    } finally {
+      await deleteItinerary(request, created._id);
+    }
+  });
 });
 
 test('clicking an itinerary card opens its public page (P07)', async ({

@@ -21,6 +21,15 @@ describe('ItineraryCard', () => {
     );
   });
 
+  it('exposes the heading level so a list never skips one', () => {
+    render(
+      <ItineraryCard id="x" title="Nile trip" dayCount={2} titleAs="h2" />,
+    );
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Nile trip' }),
+    ).toBeInTheDocument();
+  });
+
   it('formats a one-day itinerary in the singular', () => {
     render(<ItineraryCard id="x" title="Cairo weekend" dayCount={1} />);
     expect(

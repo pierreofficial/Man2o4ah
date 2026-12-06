@@ -20,6 +20,7 @@ function renderSearch(
     page: 1,
   },
   daysError: string | null = null,
+  resultCount = 3,
 ) {
   return render(
     <PublicItinerarySearch
@@ -27,6 +28,7 @@ function renderSearch(
       daysError={daysError}
       countries={countries}
       cities={cities}
+      resultCount={resultCount}
     />,
   );
 }
@@ -89,6 +91,7 @@ describe('PublicItinerarySearch', () => {
         daysError={null}
         countries={countries}
         cities={cities}
+        resultCount={3}
       />,
     );
     expect(screen.getByLabelText('Keyword')).toHaveValue('luxor');
@@ -101,9 +104,11 @@ describe('PublicItinerarySearch', () => {
       { minDays: 9, maxDays: 3, page: 1 },
       'The minimum number of days must be less than or equal to the maximum number of days.',
     );
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'minimum number of days',
-    );
+    expect(
+      within(
+        screen.getByRole('form', { name: 'Filter public itineraries' }),
+      ).getByRole('alert'),
+    ).toHaveTextContent('minimum number of days');
 
     rerender(
       <PublicItinerarySearch
@@ -111,8 +116,62 @@ describe('PublicItinerarySearch', () => {
         daysError={null}
         countries={countries}
         cities={cities}
+        resultCount={3}
       />,
     );
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('opens every filter in a drawer with a "Show {resultCount} results" action', async () => {
+    const user = userEvent.setup();
+    renderSearch({ page: 1 }, null, 7);
+
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    const drawer = screen.getByRole('dialog', { name: 'Filters' });
+    for (const label of [
+      'Keyword',
+      'Country',
+      'City',
+      'Min days',
+      'Max days',
+    ]) {
+      expect(within(drawer).getByLabelText(label)).toBeInTheDocument();
+    }
+    expect(
+      within(drawer).getByRole('button', { name: 'Show 7 results' }),
+    ).toBeInTheDocument();
+  });
+
+  it('applies the drawer filters and closes the drawer', async () => {
+    const user = userEvent.setup();
+    renderSearch({ page: 1 }, null, 2);
+
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    const drawer = screen.getByRole('dialog', { name: 'Filters' });
+    await user.selectOptions(within(drawer).getByLabelText('Country'), 'EG');
+    await user.click(
+      within(drawer).getByRole('button', { name: 'Show 2 results' }),
+    );
+
+    expect(push).toHaveBeenCalledWith('/explore?country=EG');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('keeps the drawer open with the inline error for an invalid day range', async () => {
+    const user = userEvent.setup();
+    renderSearch({ page: 1 }, null, 2);
+
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    const drawer = screen.getByRole('dialog', { name: 'Filters' });
+    await user.type(within(drawer).getByLabelText('Min days'), '9');
+    await user.type(within(drawer).getByLabelText('Max days'), '3');
+    await user.click(
+      within(drawer).getByRole('button', { name: 'Show 2 results' }),
+    );
+
+    expect(push).not.toHaveBeenCalled();
+    expect(within(drawer).getByRole('alert')).toHaveTextContent(
+      'minimum number of days',
+    );
   });
 });
