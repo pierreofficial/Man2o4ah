@@ -48,9 +48,7 @@ describe('PostLikeButton', () => {
   });
 
   it('renders a link to /login with next parameter for guests', () => {
-    render(
-      <PostLikeButton postId={POST_ID} initialCount={4} viewer={null} />,
-    );
+    render(<PostLikeButton postId={POST_ID} initialCount={4} viewer={null} />);
 
     const link = screen.getByRole('link', { name: 'Like post (4)' });
     expect(link).toHaveAttribute('href', `/login?next=%2Fblog%2F${POST_ID}`);
@@ -76,24 +74,24 @@ describe('PostLikeButton', () => {
     expect(apiFetch).toHaveBeenCalledWith(`/posts/${POST_ID}/like`, {
       method: 'POST',
     });
-    await waitFor(() =>
-      expect(btn).toHaveAttribute('aria-pressed', 'true'),
-    );
+    await waitFor(() => expect(btn).toHaveAttribute('aria-pressed', 'true'));
     expect(btn).toHaveTextContent('Liked (5)');
 
     await user.click(btn);
     expect(apiFetch).toHaveBeenLastCalledWith(`/posts/${POST_ID}/like`, {
       method: 'DELETE',
     });
-    await waitFor(() =>
-      expect(btn).toHaveAttribute('aria-pressed', 'false'),
-    );
+    await waitFor(() => expect(btn).toHaveAttribute('aria-pressed', 'false'));
     expect(btn).toHaveTextContent('Like (0)');
   });
 
   it('keeps focus on button while pending with aria-disabled and sends 1 request on double-click', async () => {
     const user = userEvent.setup();
-    const pending = deferred<{ postId: string; likeCount: number; liked: boolean }>();
+    const pending = deferred<{
+      postId: string;
+      likeCount: number;
+      liked: boolean;
+    }>();
     vi.mocked(apiFetch).mockReturnValueOnce(pending.promise);
 
     render(
@@ -117,7 +115,11 @@ describe('PostLikeButton', () => {
 
   it('rolls back optimistic update and shows error toast when request fails', async () => {
     const user = userEvent.setup();
-    const pending = deferred<{ postId: string; likeCount: number; liked: boolean }>();
+    const pending = deferred<{
+      postId: string;
+      likeCount: number;
+      liked: boolean;
+    }>();
     vi.mocked(apiFetch).mockReturnValueOnce(pending.promise);
 
     render(
