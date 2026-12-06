@@ -125,7 +125,7 @@ function createNext16BuildFixture(options: FixtureOptions = {}) {
 `,
   );
 
-  return { nextDir, appRoutes, prerender };
+  return { nextDir, appRoutes, prerender, modulePath };
 }
 
 describe('ISR build gate', () => {
@@ -177,6 +177,35 @@ describe('ISR build gate', () => {
         dynamicRoutes: { '/blog/[id]': { fallback: null } },
       }),
     ).toThrow('positive ISR interval');
+  });
+
+  it('accepts the route segment revalidate when the build has no PPR manifest value', () => {
+    const { nextDir, appRoutes, prerender } = createNext16BuildFixture();
+    expect(checkIsr(appRoutes, prerender, { nextDir })).toEqual([
+      '/authors/[id]',
+      '/explore/[id]',
+    ]);
+  });
+
+  it('still rejects a missing built module or non-positive route segment revalidate', () => {
+    const missing = createNext16BuildFixture();
+    rmSync(missing.modulePath);
+    expect(() =>
+      checkIsr(missing.appRoutes, missing.prerender, {
+        nextDir: missing.nextDir,
+      }),
+    ).toThrow('positive ISR interval');
+    for (const pageExports of [
+      { revalidate: 0 },
+      { dynamic: 'force-static' },
+    ]) {
+      const { nextDir, appRoutes, prerender } = createNext16BuildFixture({
+        pageExports,
+      });
+      expect(() => checkIsr(appRoutes, prerender, { nextDir })).toThrow(
+        'positive ISR interval',
+      );
+    }
   });
 
   it('rejects generated pages without positive revalidation', () => {
@@ -289,5 +318,60 @@ describe('ISR build gate', () => {
     expect(() => checkIsr(appRoutes, prerender, { nextDir })).toThrow(
       'positive ISR interval',
     );
+  });
+});
+
+describe('compiled route segment config', () => {
+  it('accepts positive numeric route segment configs', () => {
+    for (const revalidate of [300, 60]) {
+      const { nextDir, appRoutes, prerender } = createNext16BuildFixture({
+        pageExports: { revalidate },
+      });
+      expect(checkIsr(appRoutes, prerender, { nextDir })).toEqual([
+        '/authors/[id]',
+        '/explore/[id]',
+      ]);
+    }
+  });
+
+  it('rejects non-positive, missing or non-number configs', () => {
+    for (const pageExports of [
+      { revalidate: 0 },
+      { dynamic: 'force-static' },
+      { revalidate: undefined },
+      { revalidate: null },
+    ]) {
+      const { nextDir, appRoutes, prerender } = createNext16BuildFixture({
+        pageExports,
+      });
+      expect(() => checkIsr(appRoutes, prerender, { nextDir })).toThrow(
+        'positive ISR interval',
+      );
+    }
+  });
+
+  it('ignores commented-out revalidate exports', () => {
+    for (const { comment, revalidate } of [
+      { comment: '// export const revalidate = 300;', revalidate: false },
+      { comment: '/* export const revalidate = 300; */', revalidate: false },
+      { comment: '/* export const revalidate = 300; */', revalidate: 60 },
+    ]) {
+      const { nextDir, appRoutes, prerender, modulePath } =
+        createNext16BuildFixture({ pageExports: { revalidate } });
+      writeFileSync(
+        modulePath,
+        `${comment}\n${readFileSync(modulePath, 'utf8')}`,
+      );
+      if (revalidate === false) {
+        expect(() => checkIsr(appRoutes, prerender, { nextDir })).toThrow(
+          'positive ISR interval',
+        );
+      } else {
+        expect(checkIsr(appRoutes, prerender, { nextDir })).toEqual([
+          '/authors/[id]',
+          '/explore/[id]',
+        ]);
+      }
+    }
   });
 });

@@ -38,7 +38,9 @@ function extractPageRevalidateFromLoaderTree(tree) {
     return {
       found: true,
       revalidate:
-        pageModule && typeof pageModule === 'object' && 'revalidate' in pageModule
+        pageModule &&
+        typeof pageModule === 'object' &&
+        'revalidate' in pageModule
           ? pageModule.revalidate
           : undefined,
     };
