@@ -1,0 +1,19 @@
+{
+  "version": 4,
+  "routes": {},
+  "dynamicRoutes": {
+    "/blog/[id]": {
+      "routeType": "page",
+      "response": "empty",
+      "compute": "blocking",
+      "routeRegex": "^/blog/([^/]+?)(?:/)?$",
+      "dataRoute": "/blog/[id].rsc",
+      "fallback": null,
+      "fallbackRootParams": [],
+      "fallbackRouteParams": [],
+      "dataRouteRegex": "^/blog/([^/]+?)\\.rsc$",
+      "prefetchDataRoute": null
+    }
+  },
+  "notFoundRoutes": []
+}

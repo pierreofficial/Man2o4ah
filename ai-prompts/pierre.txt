@@ -4700,3 +4700,42 @@ Resolve, commit, and push
 How the output was used:
 Authorized verification, commit and push of the conflict resolution to PR #366.
 ================================================
+
+================================================
+Date: 2026-12-06
+Student: Pierre
+Tool: Copilot SDK in VS Code
+Related Requirement: FE-82
+
+Prompt:
+fix it
+
+How the output was used:
+Reproduced #367's unchanged moderation double-click focus failure on baseline run 8, with focus on body instead of Delete review. Added regression assertions requiring the Delete confirmation to remain visible and busy through the pending-request double-click; all four cases fail with the original instantly resolved Delete mock. Preparing test-first commit before controlled pending-request repair; no production or shared Dialog edits.
+================================================
+
+================================================
+Date: 2026-12-06
+Student: Pierre
+Tool: Copilot SDK in VS Code
+Related Requirement: FE-82
+
+Prompt:
+ownerAgreement=true, publication=Commit and push to #367
+
+How the output was used:
+Pierre relayed Mostafa's agreement for the moderation test/component repair on #367 and authorized committing/pushing after validation. Changes to shared Dialog would require a separate Kareem agreement. This is requester-relayed agreement, not a GitHub review or approval of the existing shared ISR checker changes; no PR merge authorized.
+================================================
+
+================================================
+Date: 2026-12-06
+Student: Pierre
+Tool: Copilot SDK in VS Code
+Related Requirement: FE-82
+
+Prompt:
+compiled-approved
+
+How the output was used:
+Pierre relayed Kareem's bounded agreement to keep #367's compiled-build ISR approach and preserve/adapt incoming #362 regression coverage. Integrated develop 8f9f255, preserved its complete prompt log prefix and every PR-only appended byte, and adapted the five source-based ISR tests to the agreed compiled-route contract without dropping their positive, missing/non-positive or commented-out-export checks. Focused moderation/ISR tests: 37 passed; full integrated verification pending. Requester-relayed owner agreement, not a GitHub review or PR merge approval.
+================================================
