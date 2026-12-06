@@ -72,6 +72,28 @@ export const PASSWORD_LINE_BREAK_MESSAGE =
   'Remove line breaks from the password.';
 
 /**
+ * A new password checked against PASSWORD_RULES and the line-break rule (registration and
+ * password change). Not trimmed: the backend checks the password exactly as typed.
+ */
+function newPasswordSchema(emptyMessage: string) {
+  return z.string().superRefine((password, context) => {
+    if (password === '') {
+      context.addIssue({ code: 'custom', message: emptyMessage });
+      return;
+    }
+    for (const rule of PASSWORD_RULES) {
+      if (!rule.test(password))
+        context.addIssue({ code: 'custom', message: rule.message });
+    }
+    if (LINE_TERMINATOR.test(password))
+      context.addIssue({
+        code: 'custom',
+        message: PASSWORD_LINE_BREAK_MESSAGE,
+      });
+  });
+}
+
+/**
  * The name limit. RegisterDto checks @MinLength(1) and @MaxLength(100) with validator.js isLength
  * (an emoji counts once); the User schema then checks `maxlength: 100` on the UTF-16 length
  * (an emoji counts twice). Registration must pass both. A non-empty string always has an isLength
@@ -116,25 +138,24 @@ export const registerSchema = z.object({
           'Enter a valid email address.',
         ),
     ),
-  // Not trimmed: the backend checks the password exactly as typed.
-  password: z.string().superRefine((password, context) => {
-    if (password === '') {
-      context.addIssue({ code: 'custom', message: 'Enter a password.' });
-      return;
-    }
-    for (const rule of PASSWORD_RULES) {
-      if (!rule.test(password))
-        context.addIssue({ code: 'custom', message: rule.message });
-    }
-    if (LINE_TERMINATOR.test(password))
-      context.addIssue({
-        code: 'custom',
-        message: PASSWORD_LINE_BREAK_MESSAGE,
-      });
-  }),
+  password: newPasswordSchema('Enter a password.'),
   acceptTerms: z
     .boolean()
     .refine((accepted) => accepted, TERMS_REQUIRED_MESSAGE),
 });
 
 export type RegisterValues = z.infer<typeof registerSchema>;
+
+/**
+ * The set a new password form (FE-13, ACC-08, ACC-07a), mirroring ChangePasswordDto:
+ * `currentPassword` only has to be non-empty (the rule isn't applied, so a temporary password
+ * or one stored before the 72-character cap still works); `newPassword` follows the password rule.
+ * Neither is trimmed. Whether the new password differs from a temporary one is checked only by
+ * the backend, against the stored hash.
+ */
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Enter your current password.'),
+  newPassword: newPasswordSchema('Enter a new password.'),
+});
+
+export type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
