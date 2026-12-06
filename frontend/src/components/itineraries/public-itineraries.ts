@@ -50,13 +50,15 @@ export function parseDayRange(
   const min = rawMin && POSITIVE_INT.test(rawMin) ? Number(rawMin) : undefined;
   const max = rawMax && POSITIVE_INT.test(rawMax) ? Number(rawMax) : undefined;
 
-  if (min === undefined || max === undefined) {
-    if (rawMin !== undefined || rawMax !== undefined) {
-      return { minDays: min, maxDays: max, error: DAY_RANGE_INVALID_ERROR };
-    }
-    return { minDays: undefined, maxDays: undefined, error: null };
+  // Each bound is optional on its own (PublicSearchQueryDto): validate only the
+  // supplied ones, and compare them only when both exist.
+  if (
+    (rawMin !== undefined && min === undefined) ||
+    (rawMax !== undefined && max === undefined)
+  ) {
+    return { minDays: min, maxDays: max, error: DAY_RANGE_INVALID_ERROR };
   }
-  if (min > max) {
+  if (min !== undefined && max !== undefined && min > max) {
     return { minDays: min, maxDays: max, error: DAY_RANGE_ERROR };
   }
   return { minDays: min, maxDays: max, error: null };
