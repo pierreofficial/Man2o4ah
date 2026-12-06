@@ -55,11 +55,7 @@ export default async function NoAccessPage({
         title={`This page is for ${forRoles}`}
         description="Your account doesn't have access to this page. Go back to the part of Voyara that belongs to your account."
         action={
-          <Button
-            variant="primary"
-            href={landingFor(me.role)}
-            prefetch={false}
-          >
+          <Button variant="primary" href={landingFor(me.role)} prefetch={false}>
             Go to your home
           </Button>
         }
