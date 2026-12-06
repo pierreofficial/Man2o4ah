@@ -1,0 +1,48 @@
+/* Shared by the policy components (FE-68). DESIGN.md has no spec for them, so they only use
+   its tokens and type classes. */
+
+.list,
+.segments {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.segments {
+  gap: var(--space-4);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  color: var(--color-ink);
+}
+
+.muted {
+  color: var(--color-ink-mute);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--color-ink-soft);
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.segmentTitle {
+  margin: 0 0 var(--space-2);
+}
