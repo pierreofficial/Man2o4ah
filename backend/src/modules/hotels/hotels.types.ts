@@ -12,6 +12,11 @@ export interface RoomDateRange {
   toDate: Date;
 }
 
+/** HTL-06 / FE-37: one complete persisted block, both endpoints inclusive. */
+export interface RoomBlockView extends RoomDateRange {
+  blockId: string;
+}
+
 export interface HotelView {
   id: string;
   name: string;

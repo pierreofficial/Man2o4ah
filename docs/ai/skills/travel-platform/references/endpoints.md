@@ -102,6 +102,7 @@ Auth & accounts · Admin · Reference & supporting · Airlines & flights · Flig
 | POST | /api/hotels/:id/rooms | HTL-03 | HMod | hotels |
 | PATCH | /api/hotels/:id/rooms/:roomId | HTL-05, HTL-06 (deactivate) | HMod | hotels |
 | DELETE | /api/hotels/:id/rooms/:roomId | HTL-06 | HMod | hotels |
+| GET | /api/hotels/:id/rooms/:roomId/blocks (whole inclusive ranges, paginated; block IDs for UNBLOCK) | HTL-06, FE-37 | HMod | hotels |
 | GET | /api/hotels/:id/rooms/available?checkIn&checkOut | HTL-15 | Pub | hotels |
 | POST | /api/hotels/:id/rooms/:roomId/availability (add bookable range) | HTL-04 | HMod | hotels |
 | PATCH | /api/hotels/:id/rooms/:roomId/availability `{op: SET_RANGES\|BLOCK\|UNBLOCK, ...}` | HTL-05, HTL-06 | HMod | hotels |

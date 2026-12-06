@@ -188,6 +188,69 @@ describe('FakeHotelsService', () => {
       expect(hotels.data.roomNights).toHaveLength(0);
     });
 
+    it('lists whole detached block ranges in date order with assignment-scoped pagination', async () => {
+      const later = await hotels.manageRoomBlock(
+        ids.hotel1,
+        ids.room1,
+        { op: 'BLOCK', fromDate: '2026-11-20', toDate: '2026-11-21' },
+        ids.hotel1,
+      );
+      const first = await hotels.manageRoomBlock(
+        ids.hotel1,
+        ids.room1,
+        block,
+        ids.hotel1,
+      );
+      await hotels.manageRoomBlock(ids.hotel1, ids.room2, block, ids.hotel1);
+      const result = await hotels.listRoomBlocks(
+        ids.hotel1,
+        ids.room1,
+        { page: 1, limit: 1 },
+        ids.hotel1,
+      );
+      expect(result).toEqual({
+        items: [
+          { blockId: first.blockId, fromDate: checkIn, toDate: checkOut },
+        ],
+        page: 1,
+        limit: 1,
+        total: 2,
+        totalPages: 2,
+      });
+      result.items[0].fromDate.setUTCFullYear(2099);
+      expect(
+        (
+          await hotels.listRoomBlocks(
+            ids.hotel1,
+            ids.room1,
+            { page: 1, limit: 1 },
+            ids.hotel1,
+          )
+        ).items[0].fromDate,
+      ).toEqual(checkIn);
+      expect(
+        (
+          await hotels.listRoomBlocks(
+            ids.hotel1,
+            ids.room1,
+            { page: 2, limit: 1 },
+            ids.hotel1,
+          )
+        ).items[0].blockId,
+      ).toBe(later.blockId);
+      await expect(
+        hotels.listRoomBlocks(
+          ids.hotel1,
+          ids.room1,
+          { page: 1, limit: 1 },
+          ids.hotel2,
+        ),
+      ).rejects.toMatchObject({
+        status: 404,
+        response: { code: ErrorCode.NotFound },
+      });
+    });
+
     it('preserves reservation conflicts, permanent reservation history and detached inactive views', async () => {
       await inventory.reserve(
         ids.hotel1,
@@ -199,13 +262,29 @@ describe('FakeHotelsService', () => {
       await expect(
         hotels.manageRoomBlock(ids.hotel1, ids.room1, block, ids.hotel1),
       ).rejects.toMatchObject({
-        response: { code: ErrorCode.OverlapsReservationOrBlock },
+        response: {
+          code: ErrorCode.OverlapsReservationOrBlock,
+          details: [
+            {
+              field: 'reservationId',
+              message: `${ids.reservation1} on 2026-11-15`,
+            },
+          ],
+        },
       });
       for (const action of ['deactivateRoom', 'deleteRoom'] as const) {
         await expect(
           hotels[action](ids.hotel1, ids.room1, ids.hotel1),
         ).rejects.toMatchObject({
-          response: { code: ErrorCode.RoomHasReservations },
+          response: {
+            code: ErrorCode.RoomHasReservations,
+            details: [
+              {
+                field: 'reservationId',
+                message: `${ids.reservation1} on 2026-11-15`,
+              },
+            ],
+          },
         });
       }
       await inventory.release(ids.reservation1);

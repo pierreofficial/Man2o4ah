@@ -3456,6 +3456,84 @@
         ]
       }
     },
+    "/api/hotels/{id}/rooms/{roomId}/blocks": {
+      "get": {
+        "description": "Whole inclusive ranges, ordered by first night then block ID. The ID can be used with UNBLOCK. Only the assigned hotel is visible.",
+        "operationId": "HotelsController_roomBlocks",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "roomId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedRoomBlocksResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED: invalid IDs or pagination"
+          },
+          "401": {
+            "description": "Authentication or a live session required"
+          },
+          "403": {
+            "description": "Wrong role or a password change is required"
+          },
+          "404": {
+            "description": "NOT_FOUND: missing room or another hotel assignment"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "HTL-06 / FE-37 List persisted room blocks",
+        "tags": [
+          "hotels"
+        ]
+      }
+    },
     "/api/hotels/{id}/rooms/{roomId}/availability": {
       "post": {
         "operationId": "HotelsController_addRoomAvailability",
@@ -11815,6 +11893,59 @@
           "isActive",
           "availability",
           "hasEverBeenReserved"
+        ]
+      },
+      "RoomBlockRangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "blockId": {
+            "type": "string"
+          },
+          "fromDate": {
+            "type": "string",
+            "format": "date",
+            "description": "First blocked night, inclusive"
+          },
+          "toDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Last blocked night, inclusive"
+          }
+        },
+        "required": [
+          "blockId",
+          "fromDate",
+          "toDate"
+        ]
+      },
+      "PaginatedRoomBlocksResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoomBlockRangeResponseDto"
+            }
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "limit",
+          "total",
+          "totalPages"
         ]
       },
       "RoomAvailabilityDto": {

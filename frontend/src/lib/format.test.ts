@@ -35,9 +35,12 @@ describe('formatMoneyInput', () => {
     expect(formatMoneyInput(amount, currency)).toBe(text);
     expect(parseMoney(text, currency)).toBe(amount);
   });
-  it.each([-1, 1.5, Infinity])('rejects an invalid editable amount %s', (amount) => {
-    expect(() => formatMoneyInput(amount, 'USD')).toThrow(RangeError);
-  });
+  it.each([-1, 1.5, Infinity])(
+    'rejects an invalid editable amount %s',
+    (amount) => {
+      expect(() => formatMoneyInput(amount, 'USD')).toThrow(RangeError);
+    },
+  );
 });
 
 /** Cairo 21:30 on 12 Jan → Dubai 03:45 on 13 Jan. */

@@ -96,17 +96,19 @@ export class FakeRoomNightInventory implements PublicApi<RoomNightInventory> {
     roomId = normalizeInventoryId(roomId);
     assertDateRange(fromDate, toDate);
     const room = this.requireRoom(roomId);
-    if (
-      this.hotels.data.roomNights.some(
+    const occupied = this.hotels.data.roomNights
+      .filter(
         (night) =>
           night.roomId === roomId &&
           night.date >= fromDate &&
           night.date <= toDate,
       )
-    ) {
+      .sort((a, b) => a.date.getTime() - b.date.getTime())[0];
+    if (occupied) {
       throw new ConflictException({
         code: ErrorCode.OverlapsReservationOrBlock,
         message: 'The range overlaps a reservation or block',
+        details: this.conflictDetails(occupied),
       });
     }
     const blockId = new Types.ObjectId().toHexString();
@@ -142,18 +144,17 @@ export class FakeRoomNightInventory implements PublicApi<RoomNightInventory> {
     roomId = normalizeInventoryId(roomId);
     const normalized = normalizeAvailability(ranges);
     const room = this.requireRoom(roomId);
-    if (
-      this.futureReservations(roomId).some(
-        (night) =>
-          !normalized.some(
-            (range) =>
-              range.fromDate <= night.date && range.toDate >= night.date,
-          ),
-      )
-    ) {
+    const excluded = this.futureReservations(roomId).find(
+      (night) =>
+        !normalized.some(
+          (range) => range.fromDate <= night.date && range.toDate >= night.date,
+        ),
+    );
+    if (excluded) {
       throw new ConflictException({
         code: ErrorCode.AvailabilityHasReservations,
         message: 'Availability cannot exclude reserved nights',
+        details: this.conflictDetails(excluded),
       });
     }
     room.availability = normalized;
@@ -203,21 +204,34 @@ export class FakeRoomNightInventory implements PublicApi<RoomNightInventory> {
   private futureReservations(roomId: string): RoomNightView[] {
     const today = new Date();
     today.setUTCHours(0, 0, 0, 0);
-    return this.hotels.data.roomNights.filter(
-      (night) =>
-        night.roomId === roomId &&
-        night.kind === 'reservation' &&
-        night.date >= today,
-    );
+    return this.hotels.data.roomNights
+      .filter(
+        (night) =>
+          night.roomId === roomId &&
+          night.kind === 'reservation' &&
+          night.date >= today,
+      )
+      .sort((a, b) => a.date.getTime() - b.date.getTime());
   }
 
   private assertNoFutureReservations(roomId: string): void {
-    if (this.futureReservations(roomId).length) {
+    const reserved = this.futureReservations(roomId)[0];
+    if (reserved) {
       throw new ConflictException({
         code: ErrorCode.RoomHasReservations,
         message: 'Room has reserved nights from today onward',
+        details: this.conflictDetails(reserved),
       });
     }
+  }
+
+  private conflictDetails(night: RoomNightView) {
+    return [
+      {
+        field: night.kind === 'reservation' ? 'reservationId' : 'blockId',
+        message: `${night.kind === 'reservation' ? night.reservationId : night.blockId} on ${night.date.toISOString().slice(0, 10)}`,
+      },
+    ];
   }
 
   private removeNights(predicate: (night: RoomNightView) => boolean): void {

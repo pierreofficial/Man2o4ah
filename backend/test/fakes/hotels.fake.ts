@@ -40,6 +40,7 @@ import type {
   HotelView,
   PublicHotelSummary,
   RoomNightView,
+  RoomBlockView,
   RoomView,
 } from '../../src/modules/hotels/hotels.types.js';
 import {
@@ -465,6 +466,41 @@ export class FakeHotelsService implements PublicApi<HotelsService> {
     return toPage(
       rooms.slice((page - 1) * limit, page * limit),
       rooms.length,
+      page,
+      limit,
+    );
+  }
+
+  async listRoomBlocks(
+    hotelId: string,
+    roomId: string,
+    { page, limit }: PaginationQueryDto,
+    moderatorHotelId: string | undefined,
+  ): Promise<Paginated<RoomBlockView>> {
+    const room = this.assignedRoom(hotelId, roomId, moderatorHotelId);
+    const blocks = new Map<string, RoomBlockView>();
+    for (const night of this.data.roomNights) {
+      if (night.roomId !== room.id || night.kind !== 'blocked') continue;
+      const block = blocks.get(night.blockId);
+      if (!block)
+        blocks.set(night.blockId, {
+          blockId: night.blockId,
+          fromDate: night.date,
+          toDate: night.date,
+        });
+      else {
+        if (night.date < block.fromDate) block.fromDate = night.date;
+        if (night.date > block.toDate) block.toDate = night.date;
+      }
+    }
+    const sorted = [...blocks.values()].sort(
+      (a, b) =>
+        a.fromDate.getTime() - b.fromDate.getTime() ||
+        a.blockId.localeCompare(b.blockId),
+    );
+    return toPage(
+      structuredClone(sorted.slice((page - 1) * limit, page * limit)),
+      sorted.length,
       page,
       limit,
     );

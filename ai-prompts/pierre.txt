@@ -4726,3 +4726,29 @@ fe36Dependency=I will merge FE-36 once CI is green; continue after that, backend
 How the output was used:
 Pierre relayed Kareem's approval for a paginated room-blocks read endpoint and reservation IDs/dates in existing conflict error details, with related types, docs and tests and no inventory-rule/data-model changes. Confirmed FE-36 PR #366 CI is green; paused FE-37 until Pierre merges it so the shared money-input helper can be used from develop.
 ================================================
+
+================================================
+Date: 2026-12-06
+Student: Pierre
+Tool: Copilot SDK in VS Code
+Related Requirement: FE-37
+
+Prompt:
+fe36 is merged
+
+How the output was used:
+backend/src/modules/hotels/*, backend/test/fakes/*, frontend/src/app/moderator/hotel/rooms/[id]/*, frontend/src/lib/validation/room-management*, docs/api/openapi.json, frontend/src/lib/api/schema.d.ts and related API references; merged develop in c133d8d and committed failing tests in dcf1616 before implementation.
+================================================
+
+================================================
+Date: 2026-12-06
+Student: Pierre
+Tool: Copilot SDK in VS Code
+Related Requirement: FE-37
+
+Prompt:
+moneyHelperApproval=Kareem approves formatMoneyInput and its tests, testPorts=Ports are now free
+
+How the output was used:
+frontend/src/lib/format.ts, frontend/src/lib/format.test.ts and frontend/src/app/moderator/hotel/rooms/[id]/room-management.tsx; committed failing formatter tests in 0871f1d before the approved helper implementation.
+================================================
