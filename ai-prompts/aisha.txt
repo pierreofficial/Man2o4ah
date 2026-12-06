@@ -12554,3 +12554,80 @@ Reply with: the PR URL, head SHA, draft or ready, CI status, 4A or 4B, the files
 How the output was used:
 On feature/FE-13-change-password-page: frontend/src/app/(auth)/change-password/** (page, form, log out control, helpers, CSS and tests), frontend/src/lib/validation/auth.ts, frontend/e2e/pages/change-password.spec.ts and docs/screenshots/fe-13 (commits 9d930fe, 4f3892f, 4f2dedb, 615eaca), plus this log entry.
 ================================================
+================================================
+Date: 2026-12-06
+Student: Aisha
+Tool: Claude Code
+Related Requirement: FE-13
+
+Prompt:
+Yes to both. Go ahead without asking me anything else.
+
+1. Push and open the PR. Follow step 8 of the original prompt: open it as ready only if `Frontend` and `ci-ok` are green on the exact head. Otherwise open it as a draft with a "Blocked by" section at the top.
+
+2. Automatic re-login after the password change is approved, as long as:
+   - the backend actually ends the session on a successful change. If the PATCH response already keeps the session or sets new cookies, skip re-login and just refresh the user state.
+   - it goes through the existing login client/function (`POST /api/auth/login`). No new auth code, and no shared files changed for it.
+   - the new password is used only for that one call. It's never stored (no state that outlives the submit, no storage, no logs).
+   - after it succeeds, the user state is refreshed so `mustChangePassword` is false, then `router.replace(landingFor(role))`.
+   - if re-login fails, send the user to `/login` with the FE-11 "session expired" reason (keep `next` empty). Don't show a raw error.
+   - the e2e test covers the success path: lands on the dashboard, and other URLs no longer redirect to `/change-password`.
+   - the PR body explains why re-login is needed (the backend revokes the session on change) and points to the backend code that does it.
+
+From now on, for any similar judgement call: choose the option that matches the ticket and the project rules, note it in the PR body, and keep going. Only stop for a missing dependency or a change outside the scope rules.
+
+Then reply with the report from step 9.
+
+How the output was used:
+On feature/FE-13-change-password-page: frontend/src/app/(auth)/change-password/change-password-form.tsx, page.tsx and change-password-form.test.tsx (commit 9425575: re-login goes to landingFor(role), a failed re-login goes to /login?reason=expired, inputs cleared after submit, form flow tests), plus this log entry; branch pushed and PR opened.
+================================================
+================================================
+Date: 2026-12-06
+Student: Aisha
+Tool: Claude Code
+Related Requirement: FE-13
+
+Prompt:
+Fix the failing gitleaks check on PR #372 (FE-13, branch `feature/FE-13-change-password-page`). Work without asking me anything.
+
+## What's failing
+gitleaks (rule `generic-api-key`) flagged two hardcoded password literals:
+1. `frontend/src/app/(auth)/change-password/change-password-schema.test.ts` line 13, `currentPassword: '…'`, added in commit 9d930fe
+2. `frontend/e2e/pages/change-password.spec.ts` line 41, `const temporaryPassword = '…'`, added in commit 4f2dedb
+The check scans every commit in the PR range (`git log -p --no-merges --first-parent base^..head`). A new commit that removes the literals will NOT fix it, because the old commits still add them. The history of this branch has to be rewritten.
+
+## Rules
+- Do NOT add entries to `.gitleaksignore`, add or change `.gitleaks.toml`, edit the workflow, or use inline `gitleaks:allow` comments. Those bypass a shared security check and need owner approval.
+- Only rewrite history on `feature/FE-13-change-password-page`. Never touch `develop` or anyone else's branch.
+- Don't weaken any test assertion. Keep the scope rules from the original FE-13 prompt.
+
+## 1. Check the values aren't real
+Make sure neither literal is a real credential: not a seeded or shared account password, and not a password used in any environment. If either one is, say so at the top of the report. The fix below still applies.
+
+## 2. Follow the existing pattern
+See how merged tests avoid hardcoded passwords: FE-11's `login.spec.ts`, FE-12's `register.spec.ts`, the e2e helpers and fixtures, any `E2E_*` env vars, and existing unit tests for the password schemas. If a helper exists for this, use it.
+
+## 3. Replace the literals
+- e2e spec: generate the temporary password and the new password at runtime per test run, with the existing helper. If there isn't one, write a small local helper in the spec (or the e2e helpers folder, if that's where page tickets put them) built on `crypto.randomUUID()`/`randomBytes`, plus whatever characters the backend password rules require. It must satisfy the rules, including max 72. Pass it to the API setup that creates the moderator.
+- Schema unit test: build the values in code instead of writing a password-like literal, for example with a small `makePassword({ length, upper, digit, symbol })` helper in the test, or `'a'.repeat(n) + …` to hit exact rule edges. Each case must still test the same rule it tested before.
+- Search the whole branch diff for any other quoted password-like values (`git diff origin/develop | grep -niE "password|secret|token"`) and fix those the same way.
+
+## 4. Rewrite the branch history
+- `git fetch origin`
+- Rebase interactively in a non-interactive way: `GIT_SEQUENCE_EDITOR` to mark 9d930fe and 4f2dedb as `edit`, or `git commit --fixup=<sha>` for each, then `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash origin/develop`. The fixes must land in the original commits, so that no commit in the range ever adds the literals.
+- Confirm with `git log -p origin/develop..HEAD | grep -n "<first 4 chars of each old literal>"`: no matches.
+- If `gitleaks` is installed (or Docker is available: `docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.3 detect --source /repo --redact --log-opts="--no-merges --first-parent origin/develop..HEAD"`), run it and get 0 leaks. If neither is available, say so in the report and rely on CI.
+
+## 5. Verify and push
+- From `frontend/`, run `npm run verify` and the full Playwright suite (as in the original prompt). Everything that passed before must still pass.
+- `git push --force-with-lease origin feature/FE-13-change-password-page`
+- Watch CI on the new head. gitleaks, `Frontend` and `ci-ok` must pass.
+- Add a short entry with this prompt to `ai-prompts/aisha.txt` (existing format). Put it in a fixup commit too, if a prompt-log commit already exists in the range; otherwise add it as a new commit.
+- Keep the PR's draft/ready state as the original prompt's rules say. Add one line to the PR body: "Test passwords are generated at runtime; no hardcoded credentials."
+
+## 6. Report
+Reply with: the new head SHA, the gitleaks result (local and CI), whether either value was real, the files changed, and CI status.
+
+How the output was used:
+On feature/FE-13-change-password-page: test passwords in frontend/e2e/pages/change-password.spec.ts (generated per run), change-password-schema.test.ts and change-password-form.test.tsx (built in code) were folded into their original commits, and this entry into the follow-up prompt-log commit, by rebasing the branch onto develop. The commit SHAs listed in the earlier FE-13 entries changed with that rewrite. Branch force-pushed with lease; PR #372 updated.
+================================================
