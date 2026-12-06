@@ -4609,3 +4609,29 @@ ownerApproval=true, publish=true
 How the output was used:
 Pierre confirmed Mostafa's agreement for correcting Reports role-access tests and authorized merging latest develop, verifying and pushing #361. Requester-relayed owner agreement, not a GitHub review or PR merge approval.
 ================================================
+
+================================================
+Date: 2026-12-06
+Student: Pierre
+Tool: Copilot SDK in VS Code
+Related Requirement: FE-36
+
+Prompt:
+implemnet fe 36 and make a pr
+
+How the output was used:
+Implementing the assigned-hotel rooms page and Add room dialog (HTL-03, GEN-05), with browser tests and verification before opening a PR against develop.
+================================================
+
+================================================
+Date: 2026-12-06
+Student: Pierre
+Tool: Copilot SDK in VS Code
+Related Requirement: FE-36
+
+Prompt:
+Kareem approves
+
+How the output was used:
+Pierre relayed Kareem's approval to add a tested shared money-input conversion helper in frontend/src/lib/format.ts for FE-36. Money-input tests fail before implementation (11 failed, 64 passed); no production changes in the test commit.
+================================================
