@@ -24,8 +24,8 @@ ask the team lead, then add it here in the same PR.
 (P01-P52, X01-X10, F-1-F-14; 24 Nov 2026, v2, **draft for team leader approval**) and
 [_Frontend diagrams_](docs/design/Frontend-Diagrams.pdf) (24 Nov 2026) are preserved as supplied.
 Their presence is not approval of every proposal. Use current requirements, decisions and the data
-model before these dated references: for example, their chosen-currency checkout proposal does not
-override PAY-04's USD booking/payment contract. "Wireframes" remains unsupplied; these two PDFs do
+model before these dated references: for example, chosen-currency checkout follows the TA decision in
+`docs/DECISIONS.md` §23 (USD until its tickets land), not the PDF's details. "Wireframes" remains unsupplied; these two PDFs do
 not replace it or approve an unspecified page design. Ask the team lead about missing or conflicting
 page/flow design before implementing it.
 This file says how pages look. It never changes what they contain.
@@ -954,7 +954,7 @@ html { font-family: var(--font-sans); font-size: 16px; line-height: 1.5; color: 
 | Styling             | CSS Modules + the variables in Appendix A                      | Implemented in FE-52; approval provenance in §17 |
 | Fonts               | Cormorant Garamond (500, 600) and Plus Jakarta Sans (400, 500, 600, 700) via the font loader | Implemented in FE-52; approval provenance in §17 |
 | Icons               | lucide-react through the shared [Icon wrapper](frontend/src/components/ui/icon.tsx) | Implemented in FE-52; approval provenance in §17 |
-| Currency display    | Flight/hotel prices, payments and refunds stay in USD (PAY-04); itinerary budgets use the supported currencies and conversion rules in ITN-18 | Required by PAY-04 / ITN-18 |
+| Currency display    | Every amount is shown in the currency the API returns with it. Today flight/hotel prices, payments and refunds are USD; after the `docs/DECISIONS.md` §23 tickets each booking is in the user's chosen currency. Itinerary budgets use the supported currencies and conversion rules in ITN-18 | `docs/DECISIONS.md` §23 (TA decision replacing PAY-04) / ITN-18 |
 
 ## Components
 
