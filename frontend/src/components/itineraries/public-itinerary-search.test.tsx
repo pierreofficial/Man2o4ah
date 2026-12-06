@@ -54,13 +54,27 @@ describe('PublicItinerarySearch', () => {
 
   it('clears one filter while keeping the other active filters', async () => {
     const user = userEvent.setup();
-    renderSearch({ q: 'nile', country: 'EG', city: 'cairo', minDays: 2, page: 1 });
+    const first = renderSearch({
+      q: 'nile',
+      country: 'EG',
+      city: 'cairo',
+      minDays: 2,
+      page: 1,
+    });
 
     await user.selectOptions(screen.getByLabelText('Country'), '');
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(push).toHaveBeenCalledWith('/explore?q=nile&city=cairo&minDays=2');
+    first.unmount();
 
     push.mockReset();
+    renderSearch({
+      q: 'nile',
+      country: 'EG',
+      city: 'cairo',
+      minDays: 2,
+      page: 1,
+    });
     await user.selectOptions(screen.getByLabelText('City'), '');
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(push).toHaveBeenCalledWith('/explore?q=nile&country=EG&minDays=2');
