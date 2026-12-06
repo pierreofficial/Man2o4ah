@@ -146,6 +146,21 @@ test('a minimum length above the maximum shows an inline error and stays', async
   await expect(page).toHaveURL('/explore');
 });
 
+test('resets filters when the URL changes (Clear filters and back)', async ({
+  page,
+}) => {
+  await page.goto('/explore?q=no-such-place');
+  await expect(page.getByLabel('Keyword')).toHaveValue('no-such-place');
+
+  await page.getByRole('link', { name: 'Clear filters' }).click();
+  await expect(page).toHaveURL('/explore');
+  await expect(page.getByLabel('Keyword')).toHaveValue('');
+
+  await page.goBack();
+  await expect(page).toHaveURL('/explore?q=no-such-place');
+  await expect(page.getByLabel('Keyword')).toHaveValue('no-such-place');
+});
+
 test('clicking an itinerary card opens its public page (P07)', async ({
   page,
   api,

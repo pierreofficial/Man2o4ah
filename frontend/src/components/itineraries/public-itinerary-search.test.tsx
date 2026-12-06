@@ -79,4 +79,41 @@ describe('PublicItinerarySearch', () => {
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(push).toHaveBeenCalledWith('/explore?q=nile&country=EG&minDays=2');
   });
+
+  it('follows URL criteria changes from the server (back/forward, Clear filters)', () => {
+    const { rerender } = renderSearch({ q: 'nile', minDays: 2, page: 1 });
+    expect(screen.getByLabelText('Keyword')).toHaveValue('nile');
+
+    rerender(
+      <PublicItinerarySearch
+        initialQuery={{ q: 'luxor', maxDays: 7, page: 1 }}
+        daysError={null}
+        countries={countries}
+        cities={cities}
+      />,
+    );
+    expect(screen.getByLabelText('Keyword')).toHaveValue('luxor');
+    expect(screen.getByLabelText('Min days')).toHaveValue(null);
+    expect(screen.getByLabelText('Max days')).toHaveValue(7);
+  });
+
+  it('clears the day-range error when the URL no longer has it', () => {
+    const { rerender } = renderSearch(
+      { minDays: 9, maxDays: 3, page: 1 },
+      'The minimum number of days must be less than or equal to the maximum number of days.',
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'minimum number of days',
+    );
+
+    rerender(
+      <PublicItinerarySearch
+        initialQuery={{ page: 1 }}
+        daysError={null}
+        countries={countries}
+        cities={cities}
+      />,
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });
