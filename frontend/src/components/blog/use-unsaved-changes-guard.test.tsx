@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import Link from 'next/link';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useUnsavedChangesGuard } from './use-unsaved-changes-guard';
@@ -17,7 +18,7 @@ function Harness({ initialDirty = false }: { initialDirty?: boolean }) {
 
   return (
     <div>
-      <a href="/blog/mine">My posts</a>
+      <Link href="/blog/mine">My posts</Link>
       <button type="button" onClick={() => setDirty(true)}>
         Make dirty
       </button>

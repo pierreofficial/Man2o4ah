@@ -281,19 +281,7 @@ test.describe('post editor', () => {
     }
   });
 
-  test.describe('publish and update redirects to unbuilt /blog/[id]', () => {
-    test.use({
-      expectedNetworkErrors: [
-        // The public /blog/[id] page is not on develop yet, so navigating there returns HTTP 404.
-        {
-          url: /^\/blog\/[a-f0-9]{24}$/,
-          method: 'GET',
-          status: 404,
-          required: true,
-        },
-      ],
-    });
-
+  test.describe('publish and update redirects to /blog/[id]', () => {
     test('publishes a post on double-click with exactly one POST and navigates to /blog/[id]', async ({
       page,
       request,
