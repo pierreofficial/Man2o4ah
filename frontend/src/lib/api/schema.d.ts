@@ -1080,6 +1080,26 @@ export interface paths {
         patch: operations["HotelsController_patchRoom"];
         trace?: never;
     };
+    "/api/hotels/{id}/rooms/{roomId}/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * HTL-06 / FE-37 List persisted room blocks
+         * @description Whole inclusive ranges, ordered by first night then block ID. The ID can be used with UNBLOCK. Only the assigned hotel is visible.
+         */
+        get: operations["HotelsController_roomBlocks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/hotels/{id}/rooms/{roomId}/availability": {
         parameters: {
             query?: never;
@@ -3466,6 +3486,26 @@ export interface components {
             /** @description Inclusive bookable nights, sorted, without overlaps and with adjacent ranges merged */
             availability: components["schemas"]["RoomAvailabilityResponseDto"][];
             hasEverBeenReserved: boolean;
+        };
+        RoomBlockRangeResponseDto: {
+            blockId: string;
+            /**
+             * Format: date
+             * @description First blocked night, inclusive
+             */
+            fromDate: string;
+            /**
+             * Format: date
+             * @description Last blocked night, inclusive
+             */
+            toDate: string;
+        };
+        PaginatedRoomBlocksResponseDto: {
+            items: components["schemas"]["RoomBlockRangeResponseDto"][];
+            page: number;
+            limit: number;
+            total: number;
+            totalPages: number;
         };
         RoomAvailabilityDto: {
             /**
@@ -8103,6 +8143,59 @@ export interface operations {
             };
             /** @description ROOM_HAS_RESERVATIONS (deactivation only): reserved nights exist today or later */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HotelsController_roomBlocks: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+                roomId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedRoomBlocksResponseDto"];
+                };
+            };
+            /** @description VALIDATION_FAILED: invalid IDs or pagination */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication or a live session required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong role or a password change is required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND: missing room or another hotel assignment */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -133,6 +133,22 @@ export class RoomNightInventory {
     this.assertIds([roomId]);
     assertDateRange(fromDate, toDate);
     const room = await this.touchRoom(roomId, session);
+    // The room version lock serializes this read with all inventory writers.
+    const occupied = await this.nights
+      .findOne({
+        roomId,
+        date: { $gte: fromDate, $lte: toDate },
+      })
+      .sort({ date: 1 })
+      .session(session)
+      .lean();
+    if (occupied) {
+      throw new ConflictException({
+        code: ErrorCode.OverlapsReservationOrBlock,
+        message: 'One or more nights are already reserved or blocked',
+        details: this.conflictDetails(occupied),
+      });
+    }
     const blockId = new Types.ObjectId();
     const documents: RoomNight[] = [];
     for (let date = fromDate; date <= toDate; date = addDays(date, 1)) {
@@ -177,7 +193,7 @@ export class RoomNightInventory {
     const normalized = normalizeAvailability(ranges);
     await this.touchRoom(roomId, session);
     const excluded = await this.nights
-      .exists({
+      .findOne({
         roomId,
         kind: RoomNightKind.RESERVATION,
         date: { $gte: this.today() },
@@ -189,11 +205,14 @@ export class RoomNightInventory {
             }
           : {}),
       })
-      .session(session);
+      .sort({ date: 1 })
+      .session(session)
+      .lean();
     if (excluded) {
       throw new ConflictException({
         code: ErrorCode.AvailabilityHasReservations,
         message: 'Availability cannot exclude reserved nights',
+        details: this.conflictDetails(excluded),
       });
     }
     const result = await this.rooms.updateOne(
@@ -279,20 +298,43 @@ export class RoomNightInventory {
     roomId: string,
     session: ClientSession,
   ): Promise<void> {
-    if (
-      await this.nights
-        .exists({
-          roomId,
-          kind: RoomNightKind.RESERVATION,
-          date: { $gte: this.today() },
-        })
-        .session(session)
-    ) {
+    const reserved = await this.nights
+      .findOne({
+        roomId,
+        kind: RoomNightKind.RESERVATION,
+        date: { $gte: this.today() },
+      })
+      .sort({ date: 1 })
+      .session(session)
+      .lean();
+    if (reserved) {
       throw new ConflictException({
         code: ErrorCode.RoomHasReservations,
         message: 'Room has reserved nights from today onward',
+        details: this.conflictDetails(reserved),
       });
     }
+  }
+
+  private conflictDetails(night: RoomNight) {
+    const field =
+      night.kind === RoomNightKind.RESERVATION ? 'reservationId' : 'blockId';
+    const id =
+      night.kind === RoomNightKind.RESERVATION
+        ? night.reservationId
+        : night.blockId;
+    if (!id) {
+      throw new InternalServerErrorException({
+        code: ErrorCode.InventoryCorrupted,
+        message: 'An occupied night has no reservation or block identifier',
+      });
+    }
+    return [
+      {
+        field,
+        message: `${id.toHexString()} on ${night.date.toISOString().slice(0, 10)}`,
+      },
+    ];
   }
 
   private async insertNights(

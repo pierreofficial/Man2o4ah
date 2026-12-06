@@ -95,6 +95,23 @@ export function parseMoney(text: string, currency: string): number {
   return Number(amount);
 }
 
+/** Exact decimal text for a money input, without currency symbols or digit grouping. */
+export function formatMoneyInput(
+  amountMinor: number,
+  currency: string,
+): string {
+  if (!Number.isSafeInteger(amountMinor) || amountMinor < 0) {
+    throw new RangeError(
+      `Not an editable amount in minor units: ${amountMinor}`,
+    );
+  }
+  const digits = minorUnits(currency);
+  const text = String(amountMinor).padStart(digits + 1, '0');
+  return digits === 0
+    ? text
+    : `${text.slice(0, -digits)}.${text.slice(-digits)}`;
+}
+
 const DATE_STYLES = {
   short: { month: 'short', day: 'numeric' },
   medium: { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' },

@@ -44,6 +44,7 @@ import type {
   HotelView,
   PublicHotelSummary,
   RoomDateRange,
+  RoomBlockView,
   RoomNightView,
   RoomView,
 } from './hotels.types.js';
@@ -405,6 +406,57 @@ export class HotelsService {
       }
       throw error;
     }
+  }
+
+  /** HTL-06 / FE-37: whole blocks, paginated by first night then ID; only the assigned room is visible. */
+  async listRoomBlocks(
+    hotelId: string,
+    roomId: string,
+    query: PaginationQueryDto,
+    moderatorHotelId: string | undefined,
+  ): Promise<Paginated<RoomBlockView>> {
+    const room = await this.assignedRoom(hotelId, roomId, moderatorHotelId);
+    const [result] = await this.roomNightModel
+      .aggregate<{
+        items: { _id: Types.ObjectId; fromDate: Date; toDate: Date }[];
+        count: { total: number }[];
+      }>([
+        {
+          $match: {
+            hotelId: room.hotelId,
+            roomId: room._id,
+            kind: RoomNightKind.BLOCKED,
+          },
+        },
+        {
+          $group: {
+            _id: '$blockId',
+            fromDate: { $min: '$date' },
+            toDate: { $max: '$date' },
+          },
+        },
+        {
+          $facet: {
+            items: [
+              { $sort: { fromDate: 1, _id: 1 } },
+              { $skip: (query.page - 1) * query.limit },
+              { $limit: query.limit },
+            ],
+            count: [{ $count: 'total' }],
+          },
+        },
+      ])
+      .exec();
+    return toPage(
+      result.items.map(({ _id, fromDate, toDate }) => ({
+        blockId: _id.toHexString(),
+        fromDate,
+        toDate,
+      })),
+      result.count[0]?.total ?? 0,
+      query.page,
+      query.limit,
+    );
   }
 
   /** HTL-05: only edits the assigned hotel's room fields; reservation price snapshots are never rewritten. */

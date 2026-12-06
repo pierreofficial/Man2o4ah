@@ -46,6 +46,10 @@ import { CreateRoomDto } from './dto/create-room.dto.js';
 import { RoomAvailabilityDto } from './dto/room-availability.dto.js';
 import { RoomBlockResponseDto } from './dto/room-block-operation.dto.js';
 import {
+  PaginatedRoomBlocksResponseDto,
+  RoomBlockRangeResponseDto,
+} from './dto/room-blocks.response.dto.js';
+import {
   PatchRoomDto,
   RoomAvailabilityOperationDto,
 } from './dto/room-patch.dto.js';
@@ -218,6 +222,42 @@ export class HotelsController {
         user.providerId,
       ),
     );
+  }
+
+  @Get(':id/rooms/:roomId/blocks')
+  @Roles(Role.HOTEL_MODERATOR)
+  @ApiOperation({
+    summary: 'HTL-06 / FE-37 List persisted room blocks',
+    description:
+      'Whole inclusive ranges, ordered by first night then block ID. The ID can be used with UNBLOCK. Only the assigned hotel is visible.',
+  })
+  @ApiParam({ name: 'id', type: String })
+  @ApiParam({ name: 'roomId', type: String })
+  @ApiOkResponse({ type: PaginatedRoomBlocksResponseDto })
+  @ApiBadRequestResponse({
+    description: 'VALIDATION_FAILED: invalid IDs or pagination',
+  })
+  @ApiNotFoundResponse({
+    description: 'NOT_FOUND: missing room or another hotel assignment',
+  })
+  async roomBlocks(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @Param('roomId', ParseObjectIdPipe) roomId: Types.ObjectId,
+    @Query() query: PaginationQueryDto,
+    @CurrentUser() user: AuthUser,
+  ): Promise<PaginatedRoomBlocksResponseDto> {
+    const result = await this.hotels.listRoomBlocks(
+      id.toHexString(),
+      roomId.toHexString(),
+      query,
+      user.providerId,
+    );
+    return {
+      ...result,
+      items: result.items.map((range) =>
+        RoomBlockRangeResponseDto.fromView(range),
+      ),
+    };
   }
 
   @Post(':id/rooms/:roomId/availability')

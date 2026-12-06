@@ -339,9 +339,37 @@ describe('RoomNightInventory (integration, INV-02)', () => {
     ).rejects.toMatchObject({
       response: { code: ErrorCode.AvailabilityHasReservations },
     });
+
     expect((await rooms.findById(roomIds[0]).lean())?.availability).toEqual(
       room?.availability,
     );
+  });
+
+  it('identifies the reservation and date in moderator conflicts without changing inventory', async () => {
+    const reservationId = await reserve([roomIds[0]]);
+    const date = checkIn.toISOString().slice(0, 10);
+    for (const work of [
+      (options: HotelTransactionOptions) =>
+        inventory.block(roomIds[0], checkIn, checkIn, options),
+      (options: HotelTransactionOptions) =>
+        inventory.setAvailability(roomIds[0], [], options),
+      (options: HotelTransactionOptions) =>
+        inventory.deactivate(roomIds[0], options),
+      (options: HotelTransactionOptions) =>
+        inventory.delete(roomIds[0], options),
+    ]) {
+      await expect(transaction<unknown>(work)).rejects.toMatchObject({
+        response: {
+          details: [
+            { field: 'reservationId', message: `${reservationId} on ${date}` },
+          ],
+        },
+      });
+      expect(await nights.countDocuments({ reservationId })).toBe(3);
+      expect(await rooms.findById(roomIds[0]).lean()).toMatchObject({
+        isActive: true,
+      });
+    }
   });
 
   it('protects today in UTC but permits changing availability and deactivation after a stay', async () => {
