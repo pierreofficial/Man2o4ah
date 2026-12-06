@@ -1372,3 +1372,74 @@ Move fast and fix both root causes without doing a broad repo tour:
 How the output was used:
 Fixed the ISR gate for non-PPR builds and appended the FE-06 prompt entries; committed on feature/FE-06-public-itineraries (PR #362).
 ================================================
+
+================================================
+Date: 2026-12-06
+Student: Mokhtar
+Tool: Opencode
+Related Requirement: FE-06
+
+Prompt:
+You are a Senior Frontend Engineer resolving the pre-merge review findings on **PR #362 (`FE-06: Public itineraries page`, head `2c66ade`)**.
+
+### Critical Process & Speed Rules (Read First)
+1. **NO broad repo exploration or research reports.** Jump straight to the exact files touched in PR #362 (`git diff 4e74fa0d..2c66ade --stat`).
+2. **STRICT GIT HISTORY RULE (DECISIONS §12 / Testing §2):**
+   - **Do NOT rebase, amend, or force-push** to rewrite or conceal existing commits.
+   - For **every bug fix below**, follow **test-commit-before-code**:
+     1. First commit the failing regression test(s) (`test(...): add failing regression test for ... ITN-21`),
+     2. Then commit the production fix (`fix(...): ... ITN-21`).
+3. **Cross-module / Owner Coordination:** For items requiring Kareem's agreement (package 1 / `FE-82` ISR gate edit, the `2c66ade` history violation exemption, and the backend `authorName` contract gap), do NOT invent fake data or cross module boundaries—follow the exact instructions below.
+
+---
+
+### Exact Review Findings to Fix (Address Every One)
+
+#### 1. Bug: One-sided Day-Range Parsing (`minDays`-only or `maxDays`-only)
+- **Problem:** Day-range parsing currently rejects valid one-sided filters (e.g., `minDays=3` alone or `maxDays=7` alone). `ITN-21` and `PublicSearchQueryDto` allow each bound independently.
+- **Action:**
+  - Commit failing regression tests first covering `minDays`-only and `maxDays`-only parsing/filtering (alongside `minDays > maxDays` invalid case).
+  - Update day-range parsing to validate supplied bounds independently and compare `minDays > maxDays` **only when both exist**, then commit the fix.
+
+#### 2. Bug: Country & City `<select>` Controls Missing Empty/Clear Option
+- **Problem:** With state `''`, native selects display the first real country/city even when unfiltered, and once selected, users cannot clear a single filter independently.
+- **Action:**
+  - Commit failing test(s) first verifying `"Any country"` and `"Any city"` options exist with empty values and clearing one filter preserves the other active filters.
+  - Add selectable `"Any country"` and `"Any city"` empty options (`value=""`) to the country and city selects, then commit the fix.
+
+#### 3. Bug: Filter Form / Error State Stale on URL Navigation (Back/Forward & "Clear filters")
+- **Problem:** Filter state reads URL props only on mount, leaving client form inputs and validation error state stale on browser back/forward or clicking `"Clear filters"`.
+- **Action:**
+  - Commit failing test(s) first (Vitest and/or Playwright `e2e/pages/public-itineraries.spec.ts`) covering browser back/forward and `"Clear filters"` resetting inputs and error state.
+  - Synchronize client filter/error state with URL prop changes (or key/remount the filter form on canonical URL criteria per Frontend guidance §4), then commit the fix.
+
+#### 4. Bug: ISR Source Detection Matches Commented-Out Exports
+- **Problem:** A file containing `// export const revalidate = 300;` followed by `export const revalidate = false;` falsely passes the ISR check when `fallbackRevalidate` is absent.
+- **Action:**
+  - Commit a failing negative regression test first for `// export const revalidate = 300;\nexport const revalidate = false;`.
+  - Update the ISR export detector to strip comments / parse the active non-commented `export const revalidate` (or inspect compiled config per DECISIONS §12 / Testing §9) so commented-out exports are ignored and `revalidate = false` fails, then commit the fix.
+
+#### 5. Contract Gap: Missing `authorName` on Search Cards
+- **Problem:** `PublicItinerarySearchItemResponseDto` lacks `authorName`, so search cards omit author names required by `#246`.
+- **Action:**
+  - Do **not** invent mock/placeholder author names or modify backend/other modules outside package 6 without approval.
+  - Check whether an existing approved public endpoint/contract already exposes author names within allowed boundaries; if not, keep the card clean without fabricated names and draft a clear note/comment for Kareem & the ticket `#246` to either approve adding `authorName` to `PublicItinerarySearchItemResponseDto` or record an explicit ticket exception.
+
+#### 6. Rules & Documentation Updates (PR #362 & Prompt Log)
+- **Prompt Log Entry:** Update the prompt log entry for `FE-06` to record these review fixes, the package 1 / `FE-82` ISR gate touch, and the pending Kareem agreement items.
+- **PR #362 Description (`gh pr edit 362`):**
+  - Remove the outdated statement calling `check:isr` a current failing blocker/follow-up—accurately document the actual ISR gate repair and current CI status (`PASS ISR: /explore/[id]`).
+  - Explicitly list the 3 items flagged for Kareem's review/approval in the PR body/comment so nothing is hidden:
+    1. Owner agreement for touching `FE-82` / package 1 shared ISR gate files (`DECISIONS §11`)
+    2. Explicit exemption/acknowledgment for the earlier combined test+fix commit `2c66ade` (`DECISIONS §12 / Testing §2`)
+    3. Resolution or ticket exception for `authorName` in `GET /api/itineraries/public/search` (`#246`).
+
+---
+
+### Verification & Push
+1. Run the updated Vitest unit/component tests, `npx playwright test e2e/pages/public-itineraries.spec.ts`, and `npm run verify` (plus prompt-log check) until green.
+2. Push the new commits normally (`git push origin feature/FE-06-public-itineraries` — **never `--force`**) and update PR #362's description via `gh pr edit 362`.
+
+How the output was used:
+Fixed one-sided day ranges, selectable empty country/city filters, URL-driven filter state, and commented-out ISR exports (each with a failing test commit first); added the authorName contract note; touched the FE-82 ISR gate for the non-PPR fallback; pushed to PR #362. Pending Kareem agreement: FE-82 gate ownership, the combined test+fix commit 2c66ade, and authorName on the public search DTO (ticket 246).
+================================================
