@@ -4635,3 +4635,16 @@ Kareem approves
 How the output was used:
 Pierre relayed Kareem's approval to add a tested shared money-input conversion helper in frontend/src/lib/format.ts for FE-36. Money-input tests fail before implementation (11 failed, 64 passed); no production changes in the test commit.
 ================================================
+
+================================================
+Date: 2026-12-06
+Student: Pierre
+Tool: Copilot SDK in VS Code
+Related Requirement: FE-36
+
+Prompt:
+try again
+
+How the output was used:
+Resumed FE-36 in its isolated worktree; completed rooms UI, exact USD-cent validation and tests. Focused tests: 98 passed. Real-backend browser checks and temporary screenshot capture: 8 passed, no retries. Captured desktop/mobile evidence in docs/screenshots/fe-36 and removed the temporary capture script before full verification.
+================================================
