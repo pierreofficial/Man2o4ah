@@ -31,7 +31,8 @@ export default async function ExplorePage({
 
   const [countries, cities] = await Promise.all([
     loadExploreCountries(),
-    loadExploreCities(query.country),
+    // Every city stays selectable so country and city filters clear independently.
+    loadExploreCities(),
   ]);
   const search = daysError
     ? null

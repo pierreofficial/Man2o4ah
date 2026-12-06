@@ -88,11 +88,12 @@ export function PublicItinerarySearch({
           value={country}
           onChange={(event) => {
             setCountry(event.target.value);
-            // A city belongs to a country; picking another country clears it.
-            setCity('');
             setError(null);
           }}
-          options={countries}
+          options={[
+            { value: '', label: 'Any country' },
+            ...countries,
+          ]}
         />
         <SelectField
           label="City"
@@ -101,7 +102,7 @@ export function PublicItinerarySearch({
             setCity(event.target.value);
             setError(null);
           }}
-          options={cities}
+          options={[{ value: '', label: 'Any city' }, ...cities]}
         />
         <TextField
           label="Min days"
