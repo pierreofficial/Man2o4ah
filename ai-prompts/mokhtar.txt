@@ -336,7 +336,7 @@ Tool: OpenCode
 Related Requirement: ITN-05
 
 Prompt:
-We received updated code review feedback ("Changes needed · ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`). Please implement the following exact fixes and write the missing tests following TDD:
+We received updated code review feedback ("Changes needed ï¿½ ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`). Please implement the following exact fixes and write the missing tests following TDD:
 
 ### 1. Fix `notes: null` and Pipeline Spread
 * **Issue:** Adding a day without `notes` still stores and returns `"notes": null` because the last push reformatted `addDay` without conditionally omitting the key.
@@ -373,7 +373,7 @@ Tool: OpenCode
 Related Requirement: ITN-05
 
 Prompt:
-We received the latest code review feedback ("Changes needed · ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`)[cite: 6, 14]. Please implement these final corrections and missing tests strictly following the instructions:
+We received the latest code review feedback ("Changes needed ï¿½ ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`)[cite: 6, 14]. Please implement these final corrections and missing tests strictly following the instructions:
 
 ### 1. Fix the Remaining Fake Service Parity Gaps (`itineraries.fake.ts`)
 Align `FakeItinerariesService` behavior completely with the real service:
@@ -386,7 +386,7 @@ Align `FakeItinerariesService` behavior completely with the real service:
 * **Fix:** Add an explicit test for `updateDay` / `PATCH` with `"$100 for dinner"` to verify it is updated and stored verbatim[cite: 14].
 
 ### 3. Git Workflow Reminder (Red Test Commit Rule)
-* Note the reviewer's tip: *“push the red test as its own commit first next time”*[cite: 14]. Ensure you make clean, atomic commits moving forward (e.g., adding/committing failing tests first before committing the implementation fix).
+* Note the reviewer's tip: *ï¿½push the red test as its own commit first next timeï¿½*[cite: 14]. Ensure you make clean, atomic commits moving forward (e.g., adding/committing failing tests first before committing the implementation fix).
 
 ### 4. Format, Verify, and Push to Update PR #154
 1. Run `npm run format` and the full verification suite (`npm run verify`) to confirm Prettier, `oxlint`, typechecking, all tests, and build pass cleanly with 0 errors[cite: 2, 10].
@@ -403,7 +403,7 @@ Tool: OpenCode
 Related Requirement: ITN-05
 
 Prompt:
-We received updated code review feedback ("Changes needed · ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`)[cite: 6, 14]. Please implement these final corrections and missing tests strictly following the instructions:
+We received updated code review feedback ("Changes needed ï¿½ ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`)[cite: 6, 14]. Please implement these final corrections and missing tests strictly following the instructions:
 
 ### 1. Validation Order Fix in `itineraries.fake.ts`
 * **What happens right now:** Adding a **61st day** with a **valid city** and **2001-character `notes`** triggers the **days (60-day cap)** error in the fake, whereas the real service triggers the **`notes` validation error** first.
@@ -1567,4 +1567,82 @@ Review completed (UTC): 2026-12-06T08:05:22Z
 
 How the output was used:
 Implemented the mobile filter drawer (shared Dialog, sticky "Show {resultCount} results" action) and h2 result-card headings, with unit and Playwright assertions; committed on feature/FE-06-public-itineraries (PR #362).
+================================================
+
+================================================
+Date: 2026-12-06
+Student: Mokhtar
+Tool: Opencode
+Related Requirement: FE-23
+
+Prompt:
+You are a Senior Frontend Engineer shipping Milestone 3 tickets rapidly and cleanly.
+
+### Speed, Quality & Review-Prevention Rules (Strict)
+1. **No long research loops:** Do NOT write research reports or read dozens of files. Read only what is directly needed (1â€“3 targeted checks: `frontend/src/lib/api/schema.d.ts` for `GET /api/itineraries`, `POST /api/itineraries`, `DELETE /api/itineraries/{id}`, and `GET /api/countries`; the shared itinerary card from `FE-06`; `frontend/src/app/blog/mine/page.tsx` for SSR user-list patterns; and 1 prompt log entry) and start writing code immediately.
+2. **Strict Package-6 Ownership (`DECISIONS Â§11`):** Keep all edits inside package 6 (`frontend/src/app/itineraries/...`, package 6 components, `frontend/e2e/pages/my-itineraries.spec.ts`, and the prompt log). Do **NOT** modify `FE-81`, `FE-82`, or other teams' files without explicit owner agreement.
+3. **URL & Navigation Sync (`Frontend guidance Â§4`):** Keep `?page` synchronized with the URL and ensure browser back/forward or filter/page updates do not leave stale client state.
+4. **Targeted verification only (no redundant full-suite re-runs):** Run ONLY:
+   - Your new Vitest component test(s)
+   - `npx playwright test e2e/pages/my-itineraries.spec.ts` (includes `FE-82` `checkPage` at `375px`, `768px`, `1280px`, `axe` serious/critical scan, and console error checks)
+   - Frontend typecheck, lint, and prompt-log check (`npm run verify` once before pushing).
+5. **Mandatory PR + Prompt Log + Screenshots:** Every ticket gets its own branch, prompt log entry (so `PR checks / Prompt log entry` passes on the first push), real browser screenshots embedded/attached in the PR description, and an open PR into `develop`.
+
+---
+
+### Ticket Specification: FE-23 â€” My itineraries page (#263)
+- **Summary:** The user's itineraries, newest updated first, and a dialog that creates a new one and opens it.
+- **Type:** Page Â· **Size:** S Â· **Package:** 6 Â· **Itineraries** Â· **Owner:** Mokhtar
+- **Requirements:** `ITN-03`, `ITN-01`
+- **Route:**
+  - URL: `/itineraries?page`
+  - Access: User (SSR auth guard via `requireUser` / `requireRole('user')` so `frontend/src/app/page-guards.test.ts` stays green)
+  - Rendering: SSR (`serverFetch`) + client interactive controls (create dialog & delete confirmation)
+  - Links out: `P24` (`/itineraries/[id]`)
+- **Backend Endpoints Used (Verify Exact DTOs in `frontend/src/lib/api/schema.d.ts`):**
+  - `GET /api/itineraries` (paginated user itineraries, newest updated first)
+  - `POST /api/itineraries` (creates a new itinerary from `{ title, countryCodes, startDate }` and returns the created itinerary with `_id` / `id`)
+  - `DELETE /api/itineraries/{id}` (deletes the itinerary)
+  - `GET /api/countries` (populates country options for the `"New itinerary"` dialog)
+- **Expected Output & UI:**
+  - **List & Pagination:** Displays the user's itineraries ordered newest updated first (`title`, `countries`, `start date`, `days`, `visibility` badge via `StatusBadge`), using the shared **itinerary card** from `FE-06` (reusing it cleanly; if `FE-06` is already on `develop`, import it directlyâ€”if `FE-06` is not merged on `develop` yet, note that in the PR and keep the shared card API aligned with `FE-06`) and `Pagination` synced with `?page`. Clicking an itinerary opens `P24` (`/itineraries/[id]`).
+  - **"New itinerary" Dialog (`Dialog` from `src/components/ui/dialog.tsx`):**
+    - Fields: `title` (validated for required & min/max length matching `CreateItineraryDto`), `countries` (required, selectable from `GET /api/countries` with clear option/selection UX), and `start date`.
+    - Submitting calls `POST /api/itineraries` and immediately navigates/opens the planner at `/itineraries/<newId>` (`P24`).
+  - **Delete with Confirmation (`ConfirmDialog` from `src/components/ui/dialog.tsx`):**
+    - Clicking delete on an itinerary opens `ConfirmDialog` before calling `DELETE /api/itineraries/{id}`, then refreshes/updates the list cleanly.
+  - **States:**
+    - Loading skeleton (`Skeleton`) while data loads
+    - Error box (`ErrorBanner`) with `"Try again"` that preserves the current URL (`?page`)
+    - Empty state (`EmptyState`) with a clear next action (e.g., button opening the `"New itinerary"` dialog)
+- **Tests:**
+  - **Component (Vitest + Testing Library):** `"New itinerary"` dialog validation (title length constraints and countries required).
+  - **Playwright page test `frontend/e2e/pages/my-itineraries.spec.ts`:**
+    1. User opens `"New itinerary"` dialog, fills title/countries/start date, submits -> creates itinerary and opens `/itineraries/<newId>` (`P24`)
+    2. User deletes an itinerary with confirmation -> itinerary is removed from the list
+  - **Shared checks (automatic, `FE-82` fixture via `checkPage(page)`):** no horizontal overflow at `375`, `768`, and `1280` px; `axe` scan with no serious or critical issues; no console errors.
+- **Dependencies & Blocks:** Depends on `#239` (`FE-81`), `#240` (`FE-82`), `#292` (`FE-52`), `#246` (`FE-06`); Blocks `#311` (`WIRE-05`).
+- **Branch:** `feature/FE-23-my-itineraries`
+- **PR Title:** `FE-23: My itineraries page`
+
+---
+
+### Fast Execution Checklist (Follow in Order)
+1. **Branch:** Create/checkout `feature/FE-23-my-itineraries` from updated `develop`.
+2. **Build Cleanly:**
+   - Implement `frontend/src/app/itineraries/page.tsx` (SSR with `requireUser` / `requireRole('user')` and `serverFetch`) + client components for the `"New itinerary"` modal form (`Dialog`) and delete confirmation (`ConfirmDialog`).
+   - Reuse the `FE-06` shared itinerary card, `StatusBadge` for visibility, `Pagination` for `?page`, `Skeleton`, `ErrorBanner` with `"Try again"` keeping URL params, and `EmptyState` with next action.
+3. **Add Prompt Log Entry:** Add the prompt log entry for `FE-23` in the exact expected path and format so `PR checks / Prompt log entry` passes on the first push.
+4. **Verify Properly:**
+   - Write & run the Vitest component test (dialog validation: title length & countries required).
+   - Write & run `npx playwright test e2e/pages/my-itineraries.spec.ts` (create -> planner opens, delete -> removes item, plus `checkPage(page)`).
+   - Run frontend typecheck, lint, and `npm run verify` once before pushing until green.
+5. **Capture Real Screenshots:** Use Playwright to take real browser screenshots of `/itineraries` across desktop (`1280px` list view with visibility badges & pagination), the `"New itinerary"` dialog open, mobile (`375px`), and empty state.
+6. **Commit, Push & Open PR:**
+   - Commit with Conventional Commits ending in the requirement ID (e.g., `feat(itineraries): add my itineraries page and create dialog ITN-03`).
+   - Push `feature/FE-23-my-itineraries` to `origin`.
+   - Open the PR into `develop` titled `FE-23: My itineraries page` with a concise summary, CI/test verification results, and the captured screenshots attached/embedded in the PR description. (If `gh` CLI lacks auth in your shell, output the exact `gh pr create` command and screenshot file paths.)
+
+How the output was used:
+Added /itineraries (SSR list, ?page pagination, visibility badges, create dialog, delete confirmation, loading/error/empty states), reused the FE-06 ItineraryCard with an optional href, and added the dialog component test plus the Playwright page spec and screenshots; committed on feature/FE-23-my-itineraries.
 ================================================
