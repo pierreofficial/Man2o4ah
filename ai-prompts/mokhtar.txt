@@ -1238,3 +1238,76 @@ Attached file: `C:\Users\moham\Downloads\SELF_REVIEW_PROMPT (2).md`
 How the output was used:
 Branched feature/ACC-11-booking-access-admin-account cleanly from develop (all four dependencies merged); implemented real read-only listForAdmin in FlightBookingsService and HotelBookingsService with status/date filters, projection, deterministic paging and mapping; aligned both booking fakes' tie order; added integration, composition, boundary and real-vs-fake parity specs; ran npm run format and npm run verify (3289 tests green); logged prompt and opened PR with self-review report.
 ================================================
+
+================================================
+Date: 2026-12-06
+Student: Mokhtar
+Tool: Opencode
+Related Requirement: FE-08
+
+Prompt:
+You are a Senior Frontend Engineer shipping Milestone 3 tickets rapidly and cleanly.
+
+### Speed vs. Quality Rules (Strict)
+1. **No long research loops:** Do NOT write research reports or read dozens of files. Read only what is directly needed (e.g., `frontend/src/lib/api/schema.d.ts` around `GET /api/posts`, `frontend/src/app/blog/mine/page.tsx` for patterns, `DESIGN.md`/`frontend.md` snippet, and 1 prompt log entry) and start writing code immediately.
+2. **Targeted verification only (no redundant full-suite runs):** Run ONLY:
+   - Your new Vitest component test for the shared post card
+   - Your new Playwright E2E spec `npx playwright test e2e/pages/blog.spec.ts` (which automatically runs `FE-82` `checkPage` at `375px`, `768px`, `1280px`, `axe` serious/critical scan, and console error checks)
+   - Frontend typecheck & lint (`npm run verify` or the exact CI `Frontend` + `Prompt log entry` checks once before pushing).
+3. **Mandatory PR + Prompt Log + Screenshots:** Every ticket gets its own branch, prompt log entry (so `PR checks / Prompt log entry` passes on the first push), real browser screenshots attached/included in the PR description, and an open PR into `develop`.
+
+---
+
+### Ticket Specification: FE-08 — Blog page
+- **Summary:** Browse and search published posts, filter by tag.
+- **Type:** Page · **Size:** S · **Package:** 6 · **Itineraries** · **Owner:** Mokhtar
+- **Requirements:** `BLG-02`, `BLG-08`, `BLG-09`, `GEN-05`
+- **Route:**
+  - URL: `/blog?q&tag&page`
+  - Access: Public (ensure `frontend/src/app/page-guards.test.ts` stays green)
+  - Rendering: SSR
+  - Links out: `P09` (post detail `/blog/[id]`), `P26` (write a post editor `/blog/new` — login with `next` redirect if guest)
+- **Expected Output:**
+  - Search by title, tag, or author (`q` synced in URL); results ordered by likes + comments (backend order—preserve API order).
+  - Clickable tags filter the list (`tag` synced in URL; clicking active tag or clearing resets filter).
+  - Shared **Post Card** component (`title`, `author`, `date`, `excerpt`, `likes`, `comments`) built cleanly as a reusable component so Home and the author page can reuse it. Clicking a post card opens `P09` (`/blog/[id]`).
+  - **"Write a post"** CTA button/link opens the editor (`P26` `/blog/new`), redirecting guests to login with `next` param as required.
+- **Backend Endpoints Used:**
+  - `GET /api/posts?q&tag` (with `page` / `limit` pagination per `GEN-05`; check exact response DTO fields in `frontend/src/lib/api/schema.d.ts` so no non-existent fields are assumed).
+- **UI:**
+  - Components: post card (shared), tag chips, search box, pagination (`Pagination`, `EmptyState`, `ErrorBanner`, `Skeleton` from `src/components/ui/`).
+  - States: loading skeleton while data loads; error box with `"Try again"` (keeps the current URL/query params); empty state with a next action (e.g., clear filters or write a post).
+  - Confirmations / toasts: —
+- **Tests:**
+  - Component (Vitest + Testing Library): post card renders excerpt and likes/comments counts cleanly.
+  - Playwright page test `frontend/e2e/pages/blog.spec.ts`:
+    1. Search by keyword (`q`)
+    2. Tag filter (`tag` in URL)
+    3. Paging (`page` navigation)
+    4. Clicking `"Write a post"` as a guest redirects to login with `next`
+  - Shared checks (automatic, `FE-82` fixture via `checkPage(page)`): no horizontal overflow at `375`, `768`, and `1280` px; `axe` scan with no serious or critical issues; no console errors.
+- **Dependencies & Blocks:** Depends on `#239` (`FE-81`), `#240` (`FE-82`), `#292` (`FE-52`); Blocks `#241` (`FE-01`), `#250` (`FE-10`), `#312` (`WIRE-06`).
+- **Branch:** `feature/FE-08-blog-page`
+- **PR Title:** `FE-08: Blog page`
+
+---
+
+### Fast Execution Checklist (Follow in Order)
+1. **Branch:** Create/checkout `feature/FE-08-blog-page` from updated `develop`.
+2. **Build Cleanly:**
+   - Check `PaginatedPublishedPostsResponseDto` in `frontend/src/lib/api/schema.d.ts` and implement `frontend/src/app/blog/page.tsx` (SSR) + supporting components.
+   - Create a reusable `PostCard` component (for Home & author page reuse), search box, clickable tag chips, pagination, loading skeleton, `ErrorBanner` with `"Try again"` preserving URL params, `EmptyState` with next action, and `"Write a post"` link/button.
+3. **Add Prompt Log Entry:** Add the required prompt log entry for `FE-08` in the exact path/format expected by `.github/workflows/` so CI passes on the first push.
+4. **Verify Properly:**
+   - Write & run the Vitest component test for `PostCard` (excerpt + likes/comments counts).
+   - Write & run `npx playwright test e2e/pages/blog.spec.ts` (search, tag filter, paging, guest "Write a post" -> login with `next`, plus `checkPage(page)`).
+   - Run frontend typecheck/lint (and `npm run verify` once before pushing) until completely green.
+5. **Capture Real Screenshots:** Use Playwright to take real browser screenshots of `/blog` across desktop (`1280px` with posts, search, tag chips, pagination), mobile (`375px`), and empty/error state.
+6. **Commit, Push & Open PR:**
+   - Commit with Conventional Commits ending in the requirement ID (e.g., `feat(blog): add public blog search and tag filter page BLG-02`).
+   - Push `feature/FE-08-blog-page` to `origin`.
+   - Open the PR into `develop` titled `FE-08: Blog page` with a summary of changes, test/CI verification results, and the captured screenshots attached/embedded in the PR description. (If `gh` CLI lacks auth in your shell, output the exact `gh pr create` command and screenshot file paths.)
+
+How the output was used:
+Added /blog SSR search and tag filters, shared PostCard, pagination and states, component and Playwright tests and screenshots; committed on feature/FE-08-blog-page.
+================================================
