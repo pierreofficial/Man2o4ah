@@ -640,6 +640,7 @@ describe('Hotels API (HTL-01 / HTL-03 / HTL-06)', () => {
         hasEverBeenReserved: false,
         availability: [range],
       });
+
       const replaced = await t
         .http()
         .patch(`${path}/availability`)
@@ -662,6 +663,34 @@ describe('Hotels API (HTL-01 / HTL-03 / HTL-06)', () => {
         .send({ op: 'SET_RANGES', ranges: [] })
         .expect(200);
       expect(cleared.body.availability).toEqual([]);
+    });
+
+    it('reloads whole blocks as ten-row pages, scoped to the assigned room', async () => {
+      const { path, cookie } = await fixture();
+      for (let day = 1; day <= 11; day++) {
+        const date = `2099-11-${String(day).padStart(2, '0')}`;
+        await t.http().patch(`${path}/availability`).set('Cookie', cookie)
+          .send({ op: 'BLOCK', fromDate: date, toDate: date }).expect(200);
+      }
+      const first = await t.http().get(`${path}/blocks?page=1&limit=10`).set('Cookie', cookie).expect(200);
+      expect(first.body).toMatchObject({ page: 1, limit: 10, total: 11, totalPages: 2 });
+      expect(first.body.items).toHaveLength(10);
+      expect(first.body.items[0]).toEqual({
+        blockId: expect.any(String), fromDate: '2099-11-01', toDate: '2099-11-01',
+      });
+      const second = await t.http().get(`${path}/blocks?page=2&limit=10`).set('Cookie', cookie).expect(200);
+      expect(second.body.items).toEqual([{ blockId: expect.any(String), fromDate: '2099-11-11', toDate: '2099-11-11' }]);
+      await t.http().patch(`${path}/availability`).set('Cookie', cookie)
+        .send({ op: 'UNBLOCK', blockId: first.body.items[0].blockId }).expect(200);
+      const reloaded = await t.http().get(`${path}/blocks`).set('Cookie', cookie).expect(200);
+      expect(reloaded.body.total).toBe(10);
+      expect(reloaded.body.items.every((item: { blockId: string }) => item.blockId !== first.body.items[0].blockId)).toBe(true);
+      await t.http().get(`${path}/blocks`).expect(401);
+      const user = await loginAs(t.connection, Role.USER);
+      await t.http().get(`${path}/blocks`).set('Cookie', user.cookie).expect(403);
+      const outsider = await loginAs(t.connection, Role.HOTEL_MODERATOR, { providerId: new Types.ObjectId().toHexString() });
+      await t.http().get(`${path}/blocks`).set('Cookie', outsider.cookie).expect(404);
+      await t.http().get(`${path}/blocks?page=0`).set('Cookie', cookie).expect(400);
     });
 
     it('partially edits only the allowed numeric room fields at their minimum boundaries', async () => {
