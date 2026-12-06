@@ -37,11 +37,7 @@ export default async function ChangePasswordPage() {
             continue.
           </p>
         )}
-        <ChangePasswordForm
-          email={me.email}
-          role={me.role}
-          forced={me.mustChangePassword}
-        />
+        <ChangePasswordForm email={me.email} forced={me.mustChangePassword} />
         <LogoutButton email={me.email} />
       </section>
     </main>

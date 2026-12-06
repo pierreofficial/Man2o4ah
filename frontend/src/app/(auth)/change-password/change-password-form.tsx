@@ -8,13 +8,12 @@ import { Button } from '@/components/ui/button';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { TextField } from '@/components/ui/text-field';
 import { apiFetch } from '@/lib/api/client';
-import type { Role, Schemas } from '@/lib/api/types';
+import type { Schemas } from '@/lib/api/types';
 import { landingFor, loginUrl } from '@/lib/routes';
 import {
   changePasswordSchema,
   type ChangePasswordValues,
 } from '@/lib/validation/auth';
-import { destinationAfterLogin } from '../login/login';
 import loginStyles from '../login/login.module.css';
 import { PasswordRules } from '../register/password-rules';
 import {
@@ -26,7 +25,6 @@ import {
 type ChangePasswordFormProps = {
   /** The signed-in account's email: logs in again after the change, and fills the username hint. */
   email: string;
-  role: Role;
   /** True while the account has a temporary password (`mustChangePassword`). */
   forced: boolean;
 };
@@ -34,16 +32,13 @@ type ChangePasswordFormProps = {
 /**
  * Current and new password (FE-13, ACC-08, ACC-07a, ACC-13). PATCH /api/auth/change-password
  * clears `mustChangePassword` but also ends every session and clears both cookies (auth.md
- * section 4: "log in again with the new password"). So on success the form logs in again with
- * the email and the new password, which sets fresh cookies, and goes to the role's landing page.
- * The guards read the user from GET /api/auth/me on each server render, so the refreshed render
- * sees the cleared flag. No toast (the ticket lists none).
+ * section 4: "log in again with the new password"; auth.controller.ts changePassword calls
+ * clearAuthCookies, auth.service.ts changePassword deletes the sessions). So on success the form
+ * logs in again through POST /api/auth/login with the email and the new password, which sets
+ * fresh cookies, then goes to landingFor(role). If that fails: /login?reason=expired.
+ * No toast (the ticket lists none).
  */
-export function ChangePasswordForm({
-  email,
-  role,
-  forced,
-}: ChangePasswordFormProps) {
+export function ChangePasswordForm({ email, forced }: ChangePasswordFormProps) {
   const router = useRouter();
   const {
     register,
@@ -51,6 +46,7 @@ export function ChangePasswordForm({
     setError,
     setFocus,
     setValue,
+    reset,
     control,
     formState: { errors, isSubmitting },
   } = useForm<ChangePasswordValues>({
@@ -89,10 +85,14 @@ export function ChangePasswordForm({
       return;
     }
 
-    // The password is changed and the old session is gone: log in again with the new one.
+    // The password is changed and every session is gone (the 204 cleared both cookies):
+    // log in again with the new password. It is used only for this one call: the inputs are
+    // cleared first, so it lives on only in this function's `values` until the call returns.
     setLeaving(true);
+    reset();
+    let user: Schemas['AuthUserResponseDto']['user'];
     try {
-      const { user } = await apiFetch<Schemas['AuthUserResponseDto']>(
+      ({ user } = await apiFetch<Schemas['AuthUserResponseDto']>(
         '/auth/login',
         {
           method: 'POST',
@@ -101,13 +101,16 @@ export function ChangePasswordForm({
             password: values.newPassword,
           } satisfies Schemas['LoginDto'],
         },
-      );
-      router.replace(destinationAfterLogin(user, null));
+      ));
     } catch {
-      // Rare (the backend is unreachable): the password is already changed, so log in by hand.
-      router.replace(loginUrl(landingFor(role)));
+      // The password is already changed, so the user logs in by hand. No raw error is shown.
+      router.replace(loginUrl(null, 'expired'));
+      return;
     }
+    // The new session's user has `mustChangePassword: false`. refresh() drops the router's cached
+    // server renders, so the guards read the user again from GET /api/auth/me on the next render.
     router.refresh();
+    router.replace(landingFor(user.role));
   }
 
   return (
