@@ -192,6 +192,12 @@ describe('AdminModerationControls', () => {
           name: `Delete ${targetType}`,
         }),
       );
+      expect(screen.getByRole('dialog')).toBeVisible();
+      expect(
+        within(screen.getByRole('dialog')).getByRole('button', {
+          name: `Delete ${targetType}`,
+        }),
+      ).toHaveAttribute('aria-busy', 'true');
       expect(apiFetch).toHaveBeenCalledTimes(2);
       expect(apiFetch).toHaveBeenLastCalledWith(
         `/admin/content/${targetType}/${TARGET_ID}`,
