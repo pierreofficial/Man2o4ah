@@ -336,7 +336,7 @@ Tool: OpenCode
 Related Requirement: ITN-05
 
 Prompt:
-We received updated code review feedback ("Changes needed · ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`). Please implement the following exact fixes and write the missing tests following TDD:
+We received updated code review feedback ("Changes needed ï¿½ ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`). Please implement the following exact fixes and write the missing tests following TDD:
 
 ### 1. Fix `notes: null` and Pipeline Spread
 * **Issue:** Adding a day without `notes` still stores and returns `"notes": null` because the last push reformatted `addDay` without conditionally omitting the key.
@@ -373,7 +373,7 @@ Tool: OpenCode
 Related Requirement: ITN-05
 
 Prompt:
-We received the latest code review feedback ("Changes needed · ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`)[cite: 6, 14]. Please implement these final corrections and missing tests strictly following the instructions:
+We received the latest code review feedback ("Changes needed ï¿½ ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`)[cite: 6, 14]. Please implement these final corrections and missing tests strictly following the instructions:
 
 ### 1. Fix the Remaining Fake Service Parity Gaps (`itineraries.fake.ts`)
 Align `FakeItinerariesService` behavior completely with the real service:
@@ -386,7 +386,7 @@ Align `FakeItinerariesService` behavior completely with the real service:
 * **Fix:** Add an explicit test for `updateDay` / `PATCH` with `"$100 for dinner"` to verify it is updated and stored verbatim[cite: 14].
 
 ### 3. Git Workflow Reminder (Red Test Commit Rule)
-* Note the reviewer's tip: *“push the red test as its own commit first next time”*[cite: 14]. Ensure you make clean, atomic commits moving forward (e.g., adding/committing failing tests first before committing the implementation fix).
+* Note the reviewer's tip: *ï¿½push the red test as its own commit first next timeï¿½*[cite: 14]. Ensure you make clean, atomic commits moving forward (e.g., adding/committing failing tests first before committing the implementation fix).
 
 ### 4. Format, Verify, and Push to Update PR #154
 1. Run `npm run format` and the full verification suite (`npm run verify`) to confirm Prettier, `oxlint`, typechecking, all tests, and build pass cleanly with 0 errors[cite: 2, 10].
@@ -403,7 +403,7 @@ Tool: OpenCode
 Related Requirement: ITN-05
 
 Prompt:
-We received updated code review feedback ("Changes needed · ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`)[cite: 6, 14]. Please implement these final corrections and missing tests strictly following the instructions:
+We received updated code review feedback ("Changes needed ï¿½ ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`)[cite: 6, 14]. Please implement these final corrections and missing tests strictly following the instructions:
 
 ### 1. Validation Order Fix in `itineraries.fake.ts`
 * **What happens right now:** Adding a **61st day** with a **valid city** and **2001-character `notes`** triggers the **days (60-day cap)** error in the fake, whereas the real service triggers the **`notes` validation error** first.
@@ -1310,4 +1310,31 @@ You are a Senior Frontend Engineer shipping Milestone 3 tickets rapidly and clea
 
 How the output was used:
 Added /blog SSR search and tag filters, shared PostCard, pagination and states, component and Playwright tests and screenshots; committed on feature/FE-08-blog-page.
+================================================
+
+================================================
+Date: 2026-12-06
+Student: Mokhtar
+Tool: Opencode
+Related Requirement: FE-08
+
+Prompt:
+Pre-merge review: FE-08 @ 1c9c67a
+Outcome: Changes needed
+
+Bug Search state initializes q only on mount. Back/forward or "Clear filters" changes the URL/results but retains the old field; submitting restores the discarded keyword. Frontend guidance section 4 requires the URL to be the source of truth. Synchronize incoming criteria or remount on them, and test navigation/clearing.
+Bug Keyword input has no 150-character limit or field validation, while ListPostsQueryDto.q rejects longer values. A 151-character submission sends the whole page to the generic retry error; retrying the unchanged URL cannot recover. Frontend guidance section 7/GEN-02 require mirroring DTO limits and field feedback. Validate before navigation, retain the input with an inline error, and handle over-limit shared URLs explicitly.
+Rule PostCard's default title is h3; the blog list passes no titleAs and has only an h1 above it. This skips a heading level, contrary to DESIGN section 13. Pass titleAs="h2" on this list or add a real h2 results section; assert the heading hierarchy.
+Rule The loading-boundary bug fix only moves route files and has no preceding failing regression-test commit for boundary isolation. DECISIONS section 12/testing section 2 require test-commit-before-code for every bug fix. Add a focused boundary regression and ask Kareem to resolve/explicitly exempt the existing history violation; do not rewrite history to conceal it.
+Validation: Full diff, ticket #248, screenshots, exact-base rules/decisions/data model, dependent contracts and commit patches inspected. Exact-head CI 47618113690 passed format, lint, typecheck, 679 unit/component tests, 108 browser checks, builds and production audit (0 vulnerabilities); PR checks pass. A local node - controlled-useState/source-parser probe of exact-head snapshots reproduced stale criteria and the over-limit keyword (exit 0). This was not a real React/browser suite; local app tests were not run. No backend service changed, so per-service coverage is not applicable.
+Merge gates: Required CI green; findings and team-leader approval remain outstanding (REVIEW_REQUIRED).
+Advisory only; merge requires green required CI and the documented team leader's approval.
+
+Reviewed PR: #364
+Reviewed head: 1c9c67a9385d9f5f3abddbd09ad0df25f8961be5
+Reviewed base: 4e74fa0d98a69b26957b37ad1ff7d0cc85b16527
+Review completed (UTC): 2026-12-06T08:05:22Z
+
+How the output was used:
+Synced the blog search field with URL criteria, added the 150-character keyword validation and explicit over-limit URL handling, passed titleAs="h2" to the blog list cards, and added a focused loading-boundary regression test; the existing test-after-fix history is documented for Kareem to resolve/exempt rather than rewritten. Committed on feature/FE-08-blog-page.
 ================================================
