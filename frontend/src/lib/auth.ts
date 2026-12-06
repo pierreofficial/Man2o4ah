@@ -43,6 +43,9 @@ export async function requireUser(opts?: {
 /** requireUser, then the role must be listed (none listed = any role). Wrong role → /no-access (FE-50). */
 export async function requireRole(...roles: Role[]): Promise<Me> {
   const me = await requireUser();
-  if (roles.length && !roles.includes(me.role)) redirect('/no-access');
+  if (roles.length && !roles.includes(me.role)) {
+    // The no-access page tells the user which role the page belongs to.
+    redirect(`/no-access?role=${roles.join(',')}`);
+  }
   return me;
 }
