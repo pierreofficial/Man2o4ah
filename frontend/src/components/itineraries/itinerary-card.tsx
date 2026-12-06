@@ -8,8 +8,8 @@ export type ItineraryCardProps = {
   title: string;
   /**
    * Author display name. `GET /api/itineraries/public/search` does not send one
-   * yet (#246): pass it only when the backend contract provides it, never a
-   * fabricated placeholder. The detail endpoint already has `authorName`.
+   * yet (ticket 246): pass it only when the backend contract provides it, never
+   * a fabricated placeholder. The detail endpoint already has `authorName`.
    */
   authorName?: string | null;
   /** Country display names, e.g. `['Egypt']`. */
