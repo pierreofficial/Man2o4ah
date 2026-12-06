@@ -336,7 +336,7 @@ Tool: OpenCode
 Related Requirement: ITN-05
 
 Prompt:
-We received updated code review feedback ("Changes needed · ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`). Please implement the following exact fixes and write the missing tests following TDD:
+We received updated code review feedback ("Changes needed ï¿½ ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`). Please implement the following exact fixes and write the missing tests following TDD:
 
 ### 1. Fix `notes: null` and Pipeline Spread
 * **Issue:** Adding a day without `notes` still stores and returns `"notes": null` because the last push reformatted `addDay` without conditionally omitting the key.
@@ -373,7 +373,7 @@ Tool: OpenCode
 Related Requirement: ITN-05
 
 Prompt:
-We received the latest code review feedback ("Changes needed · ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`)[cite: 6, 14]. Please implement these final corrections and missing tests strictly following the instructions:
+We received the latest code review feedback ("Changes needed ï¿½ ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`)[cite: 6, 14]. Please implement these final corrections and missing tests strictly following the instructions:
 
 ### 1. Fix the Remaining Fake Service Parity Gaps (`itineraries.fake.ts`)
 Align `FakeItinerariesService` behavior completely with the real service:
@@ -386,7 +386,7 @@ Align `FakeItinerariesService` behavior completely with the real service:
 * **Fix:** Add an explicit test for `updateDay` / `PATCH` with `"$100 for dinner"` to verify it is updated and stored verbatim[cite: 14].
 
 ### 3. Git Workflow Reminder (Red Test Commit Rule)
-* Note the reviewer's tip: *“push the red test as its own commit first next time”*[cite: 14]. Ensure you make clean, atomic commits moving forward (e.g., adding/committing failing tests first before committing the implementation fix).
+* Note the reviewer's tip: *ï¿½push the red test as its own commit first next timeï¿½*[cite: 14]. Ensure you make clean, atomic commits moving forward (e.g., adding/committing failing tests first before committing the implementation fix).
 
 ### 4. Format, Verify, and Push to Update PR #154
 1. Run `npm run format` and the full verification suite (`npm run verify`) to confirm Prettier, `oxlint`, typechecking, all tests, and build pass cleanly with 0 errors[cite: 2, 10].
@@ -403,7 +403,7 @@ Tool: OpenCode
 Related Requirement: ITN-05
 
 Prompt:
-We received updated code review feedback ("Changes needed · ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`)[cite: 6, 14]. Please implement these final corrections and missing tests strictly following the instructions:
+We received updated code review feedback ("Changes needed ï¿½ ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`)[cite: 6, 14]. Please implement these final corrections and missing tests strictly following the instructions:
 
 ### 1. Validation Order Fix in `itineraries.fake.ts`
 * **What happens right now:** Adding a **61st day** with a **valid city** and **2001-character `notes`** triggers the **days (60-day cap)** error in the fake, whereas the real service triggers the **`notes` validation error** first.
@@ -1442,4 +1442,31 @@ You are a Senior Frontend Engineer resolving the pre-merge review findings on **
 
 How the output was used:
 Fixed one-sided day ranges, selectable empty country/city filters, URL-driven filter state, and commented-out ISR exports (each with a failing test commit first); added the authorName contract note; touched the FE-82 ISR gate for the non-PPR fallback; pushed to PR #362. Pending Kareem agreement: FE-82 gate ownership, the combined test+fix commit 2c66ade, and authorName on the public search DTO (ticket 246).
+================================================
+
+================================================
+Date: 2026-12-06
+Student: Mokhtar
+Tool: Opencode
+Related Requirement: FE-06
+
+Prompt:
+Pre-merge review: FE-06 @ 9ee63b1
+Outcome: Changes needed
+
+Rule The filter form always places all five controls above results, including on mobile. DESIGN section 11 explicitly requires mobile filters in a drawer with a sticky "Show {resultCount} results" action, not a long filter page. Implement that mobile interaction using the shared primitives and add a browser assertion for it.
+Rule Search result cards leave PhotoCard's default h3 title under the page's h1, with no intervening h2. DESIGN section 13 forbids skipped heading levels. Expose/pass titleAs="h2" for this list, or introduce a real results section heading; assert the rendered heading order.
+Earlier findings are not repeated: the one-sided bounds, empty select options, navigation state and commented-export cases are repaired. The already-reported author-name contract gap, shared-gate owner agreement and original TDD-history issue remain pending; the new prompt explicitly acknowledges them.
+
+Validation: Full current diff, ticket #246, screenshots, exact-base rules/decisions/data model and dependent contracts inspected. Exact-head CI 47620699174 passed format, lint, typecheck, 701 unit/component tests, 109 browser checks, builds, ISR (PASS ISR: /explore/[id]) and production audit (0 vulnerabilities). PR checks pass. Local app tests not run; no backend service changed, so per-service coverage is not applicable.
+Merge gates: Required CI green; team-leader approval and previously reported agreements/resolution remain outstanding (REVIEW_REQUIRED).
+Advisory only; merge requires green required CI and the documented team leader's approval.
+
+Reviewed PR: #362
+Reviewed head: 9ee63b1c4da8d3e3aa8707b22da2409634b7e9ae
+Reviewed base: 4e74fa0d98a69b26957b37ad1ff7d0cc85b16527
+Review completed (UTC): 2026-12-06T08:05:22Z
+
+How the output was used:
+Implemented the mobile filter drawer (shared Dialog, sticky "Show {resultCount} results" action) and h2 result-card headings, with unit and Playwright assertions; committed on feature/FE-06-public-itineraries (PR #362).
 ================================================
