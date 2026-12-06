@@ -1568,3 +1568,92 @@ Review completed (UTC): 2026-12-06T08:05:22Z
 How the output was used:
 Implemented the mobile filter drawer (shared Dialog, sticky "Show {resultCount} results" action) and h2 result-card headings, with unit and Playwright assertions; committed on feature/FE-06-public-itineraries (PR #362).
 ================================================
+
+================================================
+Date: 2026-12-06
+Student: Mokhtar
+Tool: Opencode
+Related Requirement: FE-24
+
+Prompt:
+You are a Senior Frontend Engineer shipping Milestone 3 tickets rapidly and cleanly.
+
+### Speed, Quality & Review-Prevention Rules (Strict)
+1. **No long research loops:** Do NOT write research reports or read dozens of files. Read only what is directly needed (1–3 targeted checks: `frontend/src/lib/api/schema.d.ts` for itinerary/day/activity/budget/transport/pdf DTOs, `FE-64` / `FE-65` primitives if merged, `DESIGN.md`/`frontend.md` snippet, and 1 prompt log entry) and start writing code immediately.
+2. **Strict Package-6 Ownership (`DECISIONS §11`):** Keep all edits inside package 6 (`frontend/src/app/itineraries/[id]/...`, package 6 planner components, `frontend/e2e/pages/itinerary-planner.spec.ts`, and the prompt log). Do **NOT** modify `FE-81`, `FE-82`, or other teams' files without explicit owner agreement.
+3. **URL & State Synchronization (`Frontend guidance §4`):** Keep `?day=<dayId>&view=plan|budget` synchronized with the URL and handle browser navigation / query param updates cleanly without stale state.
+4. **Targeted verification only (no redundant full-suite re-runs):** Run ONLY:
+   - Your new Vitest component test(s)
+   - `npx playwright test e2e/pages/itinerary-planner.spec.ts` (includes `FE-82` `checkPage` at `375px`, `768px`, `1280px`, `axe` serious/critical scan, and console error checks)
+   - Frontend typecheck, lint, and prompt-log check (`npm run verify` once before pushing).
+5. **Mandatory PR + Prompt Log + Screenshots:** Every ticket gets its own branch, prompt log entry (so `PR checks / Prompt log entry` passes on the first push), real browser screenshots embedded/attached in the PR description, and an open PR into `develop`.
+
+---
+
+### Ticket Specification: FE-24 — Itinerary planner page
+- **Summary:** One page to view and edit an itinerary: days by city, activities, budgets, transport, a budget view in the user's currency, visibility, and PDF export.
+- **Type:** Page · **Size:** L · **Package:** 6 · **Itineraries** · **Owner:** Mokhtar
+- **Requirements:** `ITN-01`, `ITN-05`, `ITN-07`, `ITN-08`, `ITN-09`, `ITN-10`, `ITN-12`, `ITN-14`, `ITN-16`, `ITN-18`, `ITN-20`, `ITN-28`
+- **Route:**
+  - URL: `/itineraries/[id]?day&view=plan|budget`
+  - Access: Owner (SSR auth guard via `requireUser` / owner check so `page-guards.test.ts` stays green; when `GET /api/itineraries/{id}` returns `404` / `403` for another user's or missing itinerary, call Next.js `notFound()`).
+  - Rendering: SSR initial data load (`serverFetch`) + rich client editor.
+  - Links out: `P07` (`/explore/${id}` when visibility is public via `"View public page"`), `P02`/`P04` via `FE-70` (keep clean extension points/hooks for `FE-70` booking linkage).
+- **Backend Endpoints Used (Verify Exact DTOs in `frontend/src/lib/api/schema.d.ts`):**
+  - Itinerary metadata & lifecycle: `GET /api/itineraries/{id}`, `PATCH /api/itineraries/{id}` (title, countryCodes, startDate, visibility `'private' | 'public'`), `DELETE /api/itineraries/{id}`
+  - Days: `POST /api/itineraries/{id}/days`, `PATCH /api/itineraries/{id}/days/{dayId}`, `DELETE /api/itineraries/{id}/days/{dayId}`, `PATCH /api/itineraries/{id}/days/reorder`
+  - Activities & images: `POST /api/itineraries/{id}/days/{dayId}/activities`, `PATCH /api/activities/{id}`, `DELETE /api/activities/{id}`, `POST/DELETE /api/activities/{id}/images...` (check exact image upload/delete endpoints and `FE-65` image uploader component)
+  - Day budget entries: `POST /api/itineraries/{id}/days/{dayId}/budgets`, `PATCH /api/budgets/{id}`, `DELETE /api/budgets/{id}`
+  - Transport costs: `POST /api/itineraries/{id}/transport-costs`, `PATCH /api/transport-costs/{id}`, `DELETE /api/transport-costs/{id}`
+  - Summary, PDF & Reference: `GET /api/itineraries/{id}/budget-summary`, `GET /api/itineraries/{id}/pdf`, `GET /api/cities`, `GET /api/countries` (for country selector)
+- **Expected Output & UI:**
+  - **Header & In-Place Metadata Editing:** Edit `title`, `countryCodes` (with selectable `"Any country"` / clearable multi-select as appropriate), and `startDate` in place with a clear **saving indicator per edit** (e.g., `"Saving..."` / `"Saved"`) and `useToast().error(...)` on save errors.
+  - **Header Actions:**
+    - Visibility switch (`private` / `public`) via `PATCH /api/itineraries/{id}`; when `public`, show `"View public page"` link to `/explore/${id}` (`P07`).
+    - **Export PDF** button triggering download from `/api/itineraries/${id}/pdf`.
+    - **Delete itinerary** button with `ConfirmDialog` before calling `DELETE /api/itineraries/{id}` (redirecting back to `/itineraries` after deletion).
+  - **View Switcher (`?view=plan|budget`):** Synced with URL query params (`Tabs` or view toggle).
+  - **Plan View (`?view=plan`, default):**
+    - **City Groups & Sortable Day List:** Group consecutive days by city (`cityGroups`), showing city name, day count, and subtotal per group. Support adding a day, deleting a day (with `ConfirmDialog` confirmation), and drag-and-drop (plus keyboard-accessible move controls for accessibility/axe) to reorder days (enforcing max `60` days limit). Clicking a day selects it and updates `?day=<dayId>` in the URL.
+    - **Day Panel:** For the selected day, edit `cityId` (`GET /api/cities`), `notes`, **activities** (name, time, description, cost, and up to the allowed images via `FE-65`), **budget entries** (category, amount, currency, note), and **transport costs** (mode, from/to city, amount, currency).
+  - **Budget View (`?view=budget`):**
+    - Fetch/display `GET /api/itineraries/{id}/budget-summary` showing totals by category (`food`, `accommodation`, `in_city_transport`, `activities`, `intercity_transport`) and by day in the user's currency alongside `rateDate` (handling `null` / unavailable exchange rates gracefully).
+  - **States, Confirmations & Toasts:**
+    - Another user's or missing itinerary -> `404` (`notFound()`).
+    - Saving indicator per edit (`Saving...` / `Saved`).
+    - `ConfirmDialog` before deleting a day or deleting the itinerary.
+    - Error toasts (`useToast().error(...)`) when any save/mutation fails.
+- **Tests:**
+  - **Component (Vitest + Testing Library):** Verify day reorder preserves/recomputes city grouping properly and computes/displays the subtotal per city group.
+  - **Playwright page test `frontend/e2e/pages/itinerary-planner.spec.ts`:**
+    1. Add days and add an activity with an image
+    2. Reorder days
+    3. Switch to `?view=budget` and verify budget view total
+    4. Set visibility to public -> verify `"View public page"` appears and itinerary appears on `/explore`
+    5. Trigger PDF download (`GET /api/itineraries/{id}/pdf`)
+    6. Another user's itinerary returns `404`
+  - **Shared checks (automatic, `FE-82` fixture via `checkPage(page)`):** no horizontal overflow at `375`, `768`, and `1280` px; `axe` scan with no serious or critical issues; no console errors.
+- **Dependencies & Blocks:** Depends on `#239` (`FE-81`), `#240` (`FE-82`), `#292` (`FE-52`), `#298` (`FE-64`), `#299` (`FE-65`); Blocks `#304` (`FE-70`), `#311` (`WIRE-05`).
+- **Branch:** `feature/FE-24-itinerary-planner`
+- **PR Title:** `FE-24: Itinerary planner page`
+
+---
+
+### Fast Execution Checklist (Follow in Order)
+1. **Branch:** Create/checkout `feature/FE-24-itinerary-planner` from updated `develop`.
+2. **Build Cleanly & Modularly:**
+   - Implement `frontend/src/app/itineraries/[id]/page.tsx` (SSR owner fetch + `notFound()` on `404`) and clean modular planner components (header metadata + visibility/PDF/delete controls, city-grouped sortable day list, day editor panel with activities/images/budgets/transport, and budget summary table).
+3. **Add Prompt Log Entry:** Add the prompt log entry for `FE-24` in the exact expected path and format so `PR checks / Prompt log entry` passes on the first push.
+4. **Verify Properly:**
+   - Write & run the Vitest component test (day reorder city grouping + group subtotals).
+   - Write & run `npx playwright test e2e/pages/itinerary-planner.spec.ts` (all flows + `checkPage(page)`).
+   - Run frontend typecheck, lint, and `npm run verify` once before pushing until green.
+5. **Capture Real Screenshots:** Use Playwright to take real browser screenshots of `/itineraries/[id]` across desktop (`1280px` Plan view with city groups & day panel), desktop (`1280px` Budget view `?view=budget`), and mobile (`375px` responsive layout).
+6. **Commit, Push & Open PR:**
+   - Commit with Conventional Commits ending in the requirement ID (e.g., `feat(itineraries): add full itinerary planner page ITN-01`).
+   - Push `feature/FE-24-itinerary-planner` to `origin`.
+   - Open the PR into `develop` titled `FE-24: Itinerary planner page` with a concise summary, CI/test verification results, and the captured screenshots attached/embedded in the PR description. (If `gh` CLI lacks auth in your shell, output the exact `gh pr create` command and screenshot file paths.)
+
+How the output was used:
+Added /itineraries/[id] (metadata editing with save state, visibility/PDF/delete actions, URL-synced plan/budget tabs, city-grouped sortable day list with subtotals, day editor for activities/images/budgets/transport, and the budget summary view), plus the planner component test, Playwright planner spec and screenshots; committed on feature/FE-24-itinerary-planner.
+================================================
