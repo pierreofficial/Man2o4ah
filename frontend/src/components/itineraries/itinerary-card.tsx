@@ -3,8 +3,10 @@ import { PhotoCard, type PhotoCardProps } from '@/components/ui/photo-card';
 import { formatDayCount } from './public-itineraries';
 
 export type ItineraryCardProps = {
-  /** Itinerary id; the whole card links to its public page (P07). */
+  /** Itinerary id; the whole card links to its public page (P07) by default. */
   id: string;
+  /** Where the card links; defaults to the public itinerary page. */
+  href?: string;
   title: string;
   /**
    * Author display name. `GET /api/itineraries/public/search` does not send one
@@ -32,6 +34,7 @@ export type ItineraryCardProps = {
  */
 export function ItineraryCard({
   id,
+  href,
   title,
   authorName,
   countries = [],
@@ -53,7 +56,7 @@ export function ItineraryCard({
 
   return (
     <PhotoCard
-      href={`/explore/${id}`}
+      href={href ?? `/explore/${id}`}
       imageSrc={coverSrc}
       imageAlt={coverAlt ?? title}
       title={title}
