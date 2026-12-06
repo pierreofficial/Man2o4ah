@@ -11,6 +11,7 @@ import {
   formatDateTime,
   formatDuration,
   formatMoney,
+  formatMoneyInput,
   formatTime,
   localDate,
   minorUnits,
@@ -21,6 +22,23 @@ import {
 
 /** `Intl` separates a currency code from the number with a no-break space. */
 const NBSP = ' ';
+
+describe('formatMoneyInput', () => {
+  it.each([
+    [1250, 'USD', '12.50'],
+    [29, 'USD', '0.29'],
+    [5000, 'JPY', '5000'],
+    [1234, 'KWD', '1.234'],
+    [0, 'USD', '0.00'],
+    [Number.MAX_SAFE_INTEGER, 'USD', '90071992547409.91'],
+  ])('formats %i %s as exact editable decimals', (amount, currency, text) => {
+    expect(formatMoneyInput(amount, currency)).toBe(text);
+    expect(parseMoney(text, currency)).toBe(amount);
+  });
+  it.each([-1, 1.5, Infinity])('rejects an invalid editable amount %s', (amount) => {
+    expect(() => formatMoneyInput(amount, 'USD')).toThrow(RangeError);
+  });
+});
 
 /** Cairo 21:30 on 12 Jan → Dubai 03:45 on 13 Jan. */
 const OVERNIGHT = {
