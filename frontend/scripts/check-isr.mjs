@@ -5,6 +5,17 @@ import { pathToFileURL } from 'node:url';
 export const ISR_ROUTES = ['/blog/[id]', '/authors/[id]', '/explore/[id]'];
 
 /**
+ * Drops JavaScript comments so a commented-out export is never mistaken for
+ * the active route segment config. `//` after a colon (URLs) is kept.
+ * @param {string} source
+ */
+function stripComments(source) {
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+}
+
+/**
  * The positive `revalidate` a page source exports, or undefined.
  * Route segment config is the project's caching model (frontend.md §1, §6).
  * @param {string | null | undefined} source
@@ -12,7 +23,9 @@ export const ISR_ROUTES = ['/blog/[id]', '/authors/[id]', '/explore/[id]'];
  */
 export function revalidateFromSource(source) {
   if (typeof source !== 'string') return undefined;
-  const match = source.match(/export\s+const\s+revalidate\s*=\s*(\d+)/);
+  const match = stripComments(source).match(
+    /export\s+const\s+revalidate\s*=\s*(\d+)/,
+  );
   if (!match) return undefined;
   const value = Number(match[1]);
   return Number.isFinite(value) && value > 0 ? value : undefined;
