@@ -18,14 +18,47 @@ export type PublicItinerarySearchProps = {
   daysError: string | null;
   /** Country options (`_id` is the ISO 3166-1 alpha-2 code). */
   countries: SelectOption[];
-  /** City options, ideally scoped to the selected country. */
+  /** City options. */
   cities: SelectOption[];
 };
+
+type FormState = {
+  /** Canonical URL criteria this state was built from. */
+  signature: string;
+  q: string;
+  country: string;
+  city: string;
+  minDays: string;
+  maxDays: string;
+  error: string | null;
+};
+
+function formStateFrom(
+  initialQuery: ExploreQuery,
+  daysError: string | null,
+): FormState {
+  return {
+    signature: `${exploreHref(initialQuery)}|${daysError ?? ''}`,
+    q: initialQuery.q ?? '',
+    country: initialQuery.country ?? '',
+    city: initialQuery.city ?? '',
+    minDays:
+      initialQuery.minDays !== undefined ? String(initialQuery.minDays) : '',
+    maxDays:
+      initialQuery.maxDays !== undefined ? String(initialQuery.maxDays) : '',
+    error: daysError,
+  };
+}
 
 /**
  * Keyword / country / city / trip-length filters for `/explore`. Applies at once
  * through the URL (`router.push`), which the server page reads back — DESIGN.md
  * section 11 and frontend.md section 4.
+ *
+ * The URL is the source of truth: when the server sends new criteria (back,
+ * forward, "Clear filters"), the form state resets to them instead of staying
+ * stale. React's documented "adjust state while rendering" pattern does this
+ * without an effect.
  */
 export function PublicItinerarySearch({
   initialQuery,
@@ -34,16 +67,14 @@ export function PublicItinerarySearch({
   cities,
 }: PublicItinerarySearchProps) {
   const router = useRouter();
-  const [q, setQ] = useState(initialQuery.q ?? '');
-  const [country, setCountry] = useState(initialQuery.country ?? '');
-  const [city, setCity] = useState(initialQuery.city ?? '');
-  const [minDays, setMinDays] = useState(
-    initialQuery.minDays !== undefined ? String(initialQuery.minDays) : '',
-  );
-  const [maxDays, setMaxDays] = useState(
-    initialQuery.maxDays !== undefined ? String(initialQuery.maxDays) : '',
-  );
-  const [error, setError] = useState<string | null>(daysError);
+  const incoming = formStateFrom(initialQuery, daysError);
+  const [state, setState] = useState<FormState>(incoming);
+  if (state.signature !== incoming.signature) {
+    setState(incoming);
+  }
+
+  const update = (patch: Partial<FormState>) =>
+    setState((current) => ({ ...current, ...patch, error: null }));
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -51,14 +82,16 @@ export function PublicItinerarySearch({
       minDays: min,
       maxDays: max,
       error: dayError,
-    } = parseDayRange(minDays, maxDays);
-    setError(dayError);
-    if (dayError) return;
+    } = parseDayRange(state.minDays, state.maxDays);
+    if (dayError) {
+      setState((current) => ({ ...current, error: dayError }));
+      return;
+    }
     router.push(
       exploreHref({
-        q: q.trim() || undefined,
-        country: country || undefined,
-        city: city || undefined,
+        q: state.q.trim() || undefined,
+        country: state.country || undefined,
+        city: state.city || undefined,
         minDays: min,
         maxDays: max,
         page: 1,
@@ -75,33 +108,21 @@ export function PublicItinerarySearch({
       <div className={styles.grid}>
         <TextField
           label="Keyword"
-          value={q}
-          onChange={(event) => {
-            setQ(event.target.value);
-            setError(null);
-          }}
+          value={state.q}
+          onChange={(event) => update({ q: event.target.value })}
           placeholder="Where to? A country or city…"
           iconStart={Search}
         />
         <SelectField
           label="Country"
-          value={country}
-          onChange={(event) => {
-            setCountry(event.target.value);
-            setError(null);
-          }}
-          options={[
-            { value: '', label: 'Any country' },
-            ...countries,
-          ]}
+          value={state.country}
+          onChange={(event) => update({ country: event.target.value })}
+          options={[{ value: '', label: 'Any country' }, ...countries]}
         />
         <SelectField
           label="City"
-          value={city}
-          onChange={(event) => {
-            setCity(event.target.value);
-            setError(null);
-          }}
+          value={state.city}
+          onChange={(event) => update({ city: event.target.value })}
           options={[{ value: '', label: 'Any city' }, ...cities]}
         />
         <TextField
@@ -109,11 +130,8 @@ export function PublicItinerarySearch({
           type="number"
           min={1}
           inputMode="numeric"
-          value={minDays}
-          onChange={(event) => {
-            setMinDays(event.target.value);
-            setError(null);
-          }}
+          value={state.minDays}
+          onChange={(event) => update({ minDays: event.target.value })}
           placeholder="Any"
         />
         <TextField
@@ -121,17 +139,14 @@ export function PublicItinerarySearch({
           type="number"
           min={1}
           inputMode="numeric"
-          value={maxDays}
-          onChange={(event) => {
-            setMaxDays(event.target.value);
-            setError(null);
-          }}
+          value={state.maxDays}
+          onChange={(event) => update({ maxDays: event.target.value })}
           placeholder="Any"
         />
       </div>
-      {error ? (
+      {state.error ? (
         <p role="alert" className={styles.error}>
-          {error}
+          {state.error}
         </p>
       ) : null}
       <div className={styles.actions}>
