@@ -68,6 +68,38 @@ describe('parseExploreParams', () => {
     expect(parseDayRange('1', 'abc').error).toBe(DAY_RANGE_INVALID_ERROR);
   });
 
+  it('accepts a minimum only', () => {
+    expect(parseDayRange('3', undefined)).toEqual({
+      minDays: 3,
+      maxDays: undefined,
+      error: null,
+    });
+    expect(parseDayRange('3', '')).toEqual({
+      minDays: 3,
+      maxDays: undefined,
+      error: null,
+    });
+  });
+
+  it('accepts a maximum only', () => {
+    expect(parseDayRange(undefined, '7')).toEqual({
+      minDays: undefined,
+      maxDays: 7,
+      error: null,
+    });
+  });
+
+  it('reads a one-sided range from the URL', () => {
+    expect(parseExploreParams({ minDays: '3' })).toEqual({
+      query: { minDays: 3, page: 1 },
+      daysError: null,
+    });
+    expect(parseExploreParams({ maxDays: '7' })).toEqual({
+      query: { maxDays: 7, page: 1 },
+      daysError: null,
+    });
+  });
+
   it('accepts equal bounds', () => {
     expect(parseDayRange('3', '3')).toEqual({
       minDays: 3,
