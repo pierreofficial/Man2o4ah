@@ -73,6 +73,7 @@ export default async function ExplorePage({
           value: city._id,
           label: city.name,
         }))}
+        resultCount={search?.total ?? 0}
       />
 
       {showResults ? (
@@ -85,6 +86,7 @@ export default async function ExplorePage({
                     id={itinerary._id}
                     title={itinerary.title}
                     dayCount={itinerary.dayCount}
+                    titleAs="h2"
                     countries={itinerary.countryCodes
                       .map((code) => countryNameByCode.get(code))
                       .filter((name): name is string => Boolean(name))}

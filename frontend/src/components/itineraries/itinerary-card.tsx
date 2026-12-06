@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { PhotoCard } from '@/components/ui/photo-card';
+import { PhotoCard, type PhotoCardProps } from '@/components/ui/photo-card';
 import { formatDayCount } from './public-itineraries';
 
 export type ItineraryCardProps = {
@@ -19,6 +19,8 @@ export type ItineraryCardProps = {
   coverAlt?: string;
   /** Load the cover eagerly (above the fold). */
   priority?: boolean;
+  /** Heading level of the title; match the page outline (DESIGN.md section 13). */
+  titleAs?: PhotoCardProps['titleAs'];
   className?: string;
   style?: CSSProperties;
 };
@@ -37,6 +39,7 @@ export function ItineraryCard({
   coverSrc,
   coverAlt,
   priority = false,
+  titleAs,
   className,
   style,
 }: ItineraryCardProps) {
@@ -56,6 +59,7 @@ export function ItineraryCard({
       title={title}
       caption={caption || undefined}
       priority={priority}
+      titleAs={titleAs}
       className={className}
       style={style}
     />

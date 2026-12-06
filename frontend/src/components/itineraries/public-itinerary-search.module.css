@@ -1,6 +1,18 @@
+.mobileBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .form {
   display: grid;
   gap: var(--space-4);
+}
+
+/* Mobile: the filters are in the drawer, not above the results (DESIGN.md section 11). */
+.inline {
+  display: none;
 }
 
 .grid {
@@ -16,4 +28,47 @@
 .error {
   margin: 0;
   color: var(--color-danger-600);
+}
+
+/* Bottom-sheet drawer on a native modal dialog (shared Dialog primitive). */
+.drawer {
+  width: 100%;
+  max-width: 100%;
+  max-height: 90dvh;
+  margin: auto 0 0;
+  border-radius: var(--radius-box) var(--radius-box) 0 0;
+}
+
+.drawerForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+}
+
+.drawerFields {
+  display: grid;
+  gap: var(--space-4);
+  min-height: 0;
+}
+
+/* Stays at the bottom of the drawer while the fields scroll. */
+.drawerAction {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-line);
+  background: var(--color-surface);
+}
+
+@media (min-width: 640px) {
+  .mobileBar {
+    display: none;
+  }
+
+  .inline {
+    display: grid;
+  }
 }
