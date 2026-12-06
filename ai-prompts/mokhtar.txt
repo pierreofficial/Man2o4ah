@@ -336,7 +336,7 @@ Tool: OpenCode
 Related Requirement: ITN-05
 
 Prompt:
-We received updated code review feedback ("Changes needed � ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`). Please implement the following exact fixes and write the missing tests following TDD:
+We received updated code review feedback ("Changes needed � ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`). Please implement the following exact fixes and write the missing tests following TDD:
 
 ### 1. Fix `notes: null` and Pipeline Spread
 * **Issue:** Adding a day without `notes` still stores and returns `"notes": null` because the last push reformatted `addDay` without conditionally omitting the key.
@@ -373,7 +373,7 @@ Tool: OpenCode
 Related Requirement: ITN-05
 
 Prompt:
-We received the latest code review feedback ("Changes needed � ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`)[cite: 6, 14]. Please implement these final corrections and missing tests strictly following the instructions:
+We received the latest code review feedback ("Changes needed � ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`)[cite: 6, 14]. Please implement these final corrections and missing tests strictly following the instructions:
 
 ### 1. Fix the Remaining Fake Service Parity Gaps (`itineraries.fake.ts`)
 Align `FakeItinerariesService` behavior completely with the real service:
@@ -386,7 +386,7 @@ Align `FakeItinerariesService` behavior completely with the real service:
 * **Fix:** Add an explicit test for `updateDay` / `PATCH` with `"$100 for dinner"` to verify it is updated and stored verbatim[cite: 14].
 
 ### 3. Git Workflow Reminder (Red Test Commit Rule)
-* Note the reviewer's tip: *�push the red test as its own commit first next time�*[cite: 14]. Ensure you make clean, atomic commits moving forward (e.g., adding/committing failing tests first before committing the implementation fix).
+* Note the reviewer's tip: *�push the red test as its own commit first next time�*[cite: 14]. Ensure you make clean, atomic commits moving forward (e.g., adding/committing failing tests first before committing the implementation fix).
 
 ### 4. Format, Verify, and Push to Update PR #154
 1. Run `npm run format` and the full verification suite (`npm run verify`) to confirm Prettier, `oxlint`, typechecking, all tests, and build pass cleanly with 0 errors[cite: 2, 10].
@@ -403,7 +403,7 @@ Tool: OpenCode
 Related Requirement: ITN-05
 
 Prompt:
-We received updated code review feedback ("Changes needed � ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`)[cite: 6, 14]. Please implement these final corrections and missing tests strictly following the instructions:
+We received updated code review feedback ("Changes needed � ITN-05") on PR #154 (`feature/ITN-05-days-city-groups`)[cite: 6, 14]. Please implement these final corrections and missing tests strictly following the instructions:
 
 ### 1. Validation Order Fix in `itineraries.fake.ts`
 * **What happens right now:** Adding a **61st day** with a **valid city** and **2001-character `notes`** triggers the **days (60-day cap)** error in the fake, whereas the real service triggers the **`notes` validation error** first.
@@ -1335,4 +1335,92 @@ You are a Senior Frontend Engineer resolving the pre-merge review finding on **P
 
 How the output was used:
 Documented the cross-package files of PR #363 and the DECISIONS §11 sign-offs in the prompt log and PR description. Cross-package changes: package 1 / FE-81 shared auth contract (frontend/src/lib/auth.ts, frontend/src/lib/auth.test.ts) and package 7 page tests (frontend/e2e/pages/my-posts.spec.ts, new-provider.spec.ts, providers.spec.ts). Pending owner sign-off: Kareem (package 1) and Mostafa (package 7).
+================================================
+
+================================================
+Date: 2026-12-06
+Student: Mokhtar
+Tool: Opencode
+Related Requirement: FE-07
+
+Prompt:
+You are a Senior Frontend Engineer shipping Milestone 3 tickets rapidly and cleanly.
+
+### Speed, Quality & Review-Prevention Rules (Strict)
+1. **No long research loops:** Do NOT write research reports or read dozens of files. Read only what is directly needed (1–3 files: `DESIGN.md`/`frontend.md` snippet, `FE-67` report component / `FE-64` / `FE-65` if merged, and 1 prompt log entry) and start writing code immediately.
+2. **Strict Package-6 Ownership (`DECISIONS §11`):** Keep all edits inside your module/package 6 (`frontend/src/app/explore/[id]/...`, package 6 components, `frontend/e2e/pages/public-itinerary.spec.ts`, and the prompt log). Do **NOT** modify `FE-81`, `FE-82`, or other teams' files without explicit owner agreement.
+3. **ISR Compliance (`DECISIONS §12` / Testing §9):**
+   - `/explore/[id]` MUST export an active, top-level `export const revalidate = 300;` (not commented out, not `false`).
+   - Fetch public itinerary data in the server page using `publicFetch` (no cookies / no dynamic `cookies()` or `headers()` calls in the SSR/ISR tree so ISR works cleanly).
+   - Keep interactive actions (clone button, report dialog, admin hide/delete controls if provided by `FE-67`/moderation primitives) in `'use client'` islands.
+4. **Targeted verification only (no redundant full-suite re-runs):** Run ONLY:
+   - Your new Vitest component test(s)
+   - `npx playwright test e2e/pages/public-itinerary.spec.ts` (includes `FE-82` `checkPage` at `375px`, `768px`, `1280px`, `axe` serious/critical scan, and console error checks)
+   - Frontend typecheck, lint, ISR gate (`check:isr`), and prompt-log check (`npm run verify` once before pushing).
+5. **Mandatory PR + Prompt Log + Screenshots:** Every ticket gets its own branch, prompt log entry (so `PR checks / Prompt log entry` passes on the first push), real browser screenshots embedded/attached in the PR description, and an open PR into `develop`.
+
+---
+
+### Ticket Specification: FE-07 — Public itinerary page
+- **Summary:** Read-only view of a public itinerary with clone and report.
+- **Type:** Page · **Size:** M · **Package:** 6 · **Itineraries** · **Owner:** Mokhtar
+- **Requirements:** `ITN-21`, `ITN-20`, `GEN-09`
+- **Route:**
+  - URL: `/explore/[id]`
+  - Access: Public (ensure `frontend/src/app/page-guards.test.ts` stays green)
+  - Rendering: ISR (`export const revalidate = 300;`, no cookies via `publicFetch`) + client islands for clone and report
+  - Links out: `P10` (author page `/authors/[ownerId]`), `P24` (private itinerary planner `/itineraries/[newId]`)
+- **Backend Endpoints & Exact Shapes (`frontend/src/lib/api/schema.d.ts`):**
+  1. `GET /api/itineraries/public/{id}` -> `PublicItineraryDetailResponseDto`:
+     - `_id`, `ownerId`, `authorName: string | null`, `title`, `countryCodes: string[]`, `startDate` (`YYYY-MM-DD`), `dayCount`, `cityIds: string[]`, `updatedAt`
+     - `days: ItineraryDayResponseDto[]` (`{ _id, dayNumber, date, cityId, notes?, activities: { _id, name, description?, time?, cost?: { amountMinor, currency }, images: { _id, key, url }[], attractionId? }[], budgetEntries, bookings? }`)
+     - `cityGroups: CityGroupResponseDto[]` (`{ cityId, fromDay, toDay, dayCount, checkIn, checkOut }`)
+     - `transportCosts: TransportCostResponseDto[]` (`{ _id, dayId, mode, fromCityId, toCityId, amountMinor, currency }`)
+     - `clonedFrom?: { itineraryId, authorId }`
+     - `budget: BudgetSummaryResponseDto | null` (`{ displayCurrency, rateDate, total: { amountMinor, currency }, byCategory, byDay, byCityGroup }` — handle `budget === null` gracefully when exchange rates are unavailable)
+     - **404 handling:** When backend returns `404` (`NOT_FOUND` for private, hidden, or deactivated author itineraries) or `400` invalid ID, call Next.js `notFound()`.
+  2. `POST /api/itineraries/{id}/clone` -> clones the public itinerary for the logged-in user and returns the created itinerary (`_id` / `id` — check exact response DTO in `schema.d.ts`).
+- **Expected Output & UI:**
+  - **Header & Author Link:** Itinerary title, country/city metadata, day count, start date, and author link to `P10` (`/authors/${ownerId}`, displaying `authorName ?? 'Anonymous traveller'`).
+  - **Days Grouped by City:** Group/render days cleanly using `cityGroups` and `days` (showing city headers, check-in/check-out or day span, day numbers/dates, optional `notes`, activities with time/description/cost, and `transportCosts`).
+  - **Image Gallery:** Render activity images (`activity.images`) cleanly with accessible `alt` text and fallback/empty handling when activities have no images.
+  - **Budget Summary:** Render `budget` (`displayCurrency`, `total`, category/day/city breakdowns formatted from `amountMinor`) when present, and a clean fallback note when `budget` is `null`.
+  - **"Clone to my itineraries" (Client Island):**
+    - If guest (unauthenticated): redirects to `/login?next=/explore/${id}` (verify exact login route & `next` query param convention in the repo).
+    - If logged in: calls `POST /api/itineraries/${id}/clone`, shows a success toast (`useToast().success(...)`), and redirects to `/itineraries/<newId>` (`P24`).
+  - **Report & Admin Controls (Client Island):**
+    - Reuse the report dialog/component from `#301` (`FE-67`) so logged-in users can report the itinerary (and show `"Reported"` once submitted).
+    - If an admin views the page, expose the hide/delete moderation actions from `FE-67` / moderation primitives if available in the codebase.
+- **Tests:**
+  - **Component (Vitest + Testing Library):** Clone button sends a guest to login with `next` (`/login?next=...`).
+  - **Playwright page test `frontend/e2e/pages/public-itinerary.spec.ts`:**
+    1. Renders public itinerary days, city groups, and details
+    2. Logged-in user clicks clone -> toast appears -> lands on `/itineraries/<new id>`
+    3. User reports itinerary once -> state/button updates to `"Reported"`
+    4. Private/hidden itinerary -> renders `404`
+  - **Shared checks (automatic, `FE-82` fixture via `checkPage(page)`):** no horizontal overflow at `375`, `768`, and `1280` px; `axe` scan with no serious or critical issues; no console errors.
+- **Dependencies & Blocks:** Depends on `#239` (`FE-81`), `#240` (`FE-82`), `#292` (`FE-52`), `#298` (`FE-64`), `#299` (`FE-65`), `#301` (`FE-67`); Blocks `#311` (`WIRE-05`).
+- **Branch:** `feature/FE-07-public-itinerary`
+- **PR Title:** `FE-07: Public itinerary page`
+
+---
+
+### Fast Execution Checklist (Follow in Order)
+1. **Branch:** Create/checkout `feature/FE-07-public-itinerary` from updated `develop`.
+2. **Build Cleanly:**
+   - Implement `frontend/src/app/explore/[id]/page.tsx` with `export const revalidate = 300;`, `publicFetch`, `notFound()` on `404`, city-grouped day list, activity image gallery, budget summary, and `P10` author link.
+   - Implement client islands for **Clone to my itineraries** (guest -> login with `next`, user -> `POST /api/itineraries/${id}/clone` -> toast -> redirect to `/itineraries/<newId>`) and **Report / Admin actions** (reusing `FE-67` components).
+3. **Add Prompt Log Entry:** Add the prompt log entry for `FE-07` in the exact expected path and format so `PR checks / Prompt log entry` passes on the first push.
+4. **Verify Properly:**
+   - Write & run the Vitest component test (guest clone button -> login with `next`).
+   - Write & run `npx playwright test e2e/pages/public-itinerary.spec.ts` (renders days, user clones -> `/itineraries/<new id>`, report once -> `"Reported"`, `checkPage(page)`).
+   - Run frontend typecheck, lint, ISR gate (`check:isr`), and `npm run verify` once before pushing until green.
+5. **Capture Real Screenshots:** Use Playwright to capture real browser screenshots of `/explore/[id]` across desktop (`1280px` showing city-grouped days, gallery, budget summary, clone/report actions), mobile (`375px`), and report dialog / `"Reported"` state.
+6. **Commit, Push & Open PR:**
+   - Commit with Conventional Commits ending in the requirement ID (e.g., `feat(explore): add public itinerary detail page with clone and report ITN-21`).
+   - Push `feature/FE-07-public-itinerary` to `origin`.
+   - Open the PR into `develop` titled `FE-07: Public itinerary page` with a concise summary, CI/test verification results (including `check:isr`), and the captured screenshots attached/embedded in the PR description. (If `gh` CLI lacks auth in your shell, output the exact `gh pr create` command and screenshot file paths.)
+
+How the output was used:
+Added /explore/[id] (city-grouped days, image gallery, budget summary, author link, clone/report/admin islands) with Vitest and Playwright coverage, captured FE-07 screenshots, and applied the ISR gate route-segment fallback (shared FE-82 file, owner agreement pending); committed on feature/FE-07-public-itinerary.
 ================================================
