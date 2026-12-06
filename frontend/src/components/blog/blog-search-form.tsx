@@ -5,23 +5,49 @@ import { useState, type FormEvent } from 'react';
 import { Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
-import { blogHref } from './blog';
+import { blogHref, keywordError } from './blog';
 import styles from './blog.module.css';
 
 export type BlogSearchFormProps = {
   initialQ?: string;
   /** The tag filter stays active when searching. */
   tag?: string;
+  /** Server-side message for an over-limit keyword in the incoming URL. */
+  error?: string;
+};
+
+type FormState = {
+  /** URL keyword this state was built from. */
+  source: string;
+  q: string;
+  error: string | null;
 };
 
 /** Keyword search for `/blog`; the URL is the state (frontend.md section 4). */
-export function BlogSearchForm({ initialQ, tag }: BlogSearchFormProps) {
+export function BlogSearchForm({ initialQ, tag, error }: BlogSearchFormProps) {
   const router = useRouter();
-  const [q, setQ] = useState(initialQ ?? '');
+  const incomingQ = initialQ ?? '';
+  const [state, setState] = useState<FormState>({
+    source: incomingQ,
+    q: incomingQ,
+    error: error ?? null,
+  });
+
+  // Back/forward and "Clear filters" change the URL without remounting this
+  // island: follow the incoming criteria instead of keeping stale text.
+  if (state.source !== incomingQ) {
+    setState({ source: incomingQ, q: incomingQ, error: error ?? null });
+  }
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    router.push(blogHref({ q: q.trim() || undefined, tag, page: 1 }));
+    const q = state.q.trim();
+    const message = keywordError(q);
+    if (message) {
+      setState((current) => ({ ...current, error: message }));
+      return;
+    }
+    router.push(blogHref({ q: q || undefined, tag, page: 1 }));
   }
 
   return (
@@ -34,8 +60,12 @@ export function BlogSearchForm({ initialQ, tag }: BlogSearchFormProps) {
       <TextField
         label="Search posts"
         type="search"
-        value={q}
-        onChange={(event) => setQ(event.target.value)}
+        value={state.q}
+        error={state.error ?? undefined}
+        onChange={(event) => {
+          const q = event.target.value;
+          setState((current) => ({ ...current, q, error: null }));
+        }}
         placeholder="Title, tag or author"
         iconStart={Search}
       />

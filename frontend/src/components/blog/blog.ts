@@ -1,6 +1,17 @@
 /** Page size for `GET /api/posts` (GEN-05, backend max 50). */
 export const PAGE_SIZE = 10;
 
+/** `ListPostsQueryDto.q` maximum; longer keywords are a 400 from the backend (GEN-02). */
+export const KEYWORD_MAX = 150;
+
+/** Inline message for a keyword the backend would reject, or null when it is valid. */
+export function keywordError(q: string | undefined): string | null {
+  const value = q?.trim() ?? '';
+  return value.length > KEYWORD_MAX
+    ? `Search is limited to ${KEYWORD_MAX} characters.`
+    : null;
+}
+
 /** The published-blog criteria kept in the URL. */
 export type BlogQuery = {
   q?: string;

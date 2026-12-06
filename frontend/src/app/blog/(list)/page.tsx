@@ -7,7 +7,13 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Pagination } from '@/components/ui/pagination';
 import { BlogSearchForm } from '@/components/blog/blog-search-form';
 import { PostCard } from '@/components/blog/post-card';
-import { blogHref, parseBlogQuery, visibleTags } from '@/components/blog/blog';
+import {
+  blogHref,
+  KEYWORD_MAX,
+  keywordError,
+  parseBlogQuery,
+  visibleTags,
+} from '@/components/blog/blog';
 import styles from '@/components/blog/blog.module.css';
 import { loadPublishedPosts } from './data';
 
@@ -25,17 +31,21 @@ export default async function BlogPage({
   searchParams: Promise<SearchParams>;
 }) {
   const query = parseBlogQuery(await searchParams);
-  const data = await loadPublishedPosts(query);
+  // A shared URL over the DTO limit is handled here, before the backend 400s it.
+  const qError = keywordError(query.q);
+  const data = qError ? null : await loadPublishedPosts(query);
 
-  if (data.total > 0 && query.page > data.totalPages) {
-    redirect(blogHref({ ...query, page: data.totalPages }));
-  }
-  if (data.total === 0 && query.page > 1) {
-    redirect(blogHref({ ...query, page: 1 }));
+  if (data) {
+    if (data.total > 0 && query.page > data.totalPages) {
+      redirect(blogHref({ ...query, page: data.totalPages }));
+    }
+    if (data.total === 0 && query.page > 1) {
+      redirect(blogHref({ ...query, page: 1 }));
+    }
   }
 
   const tags = visibleTags(
-    data.items.map((post) => post.tags),
+    data?.items.map((post) => post.tags) ?? [],
     query.tag,
   );
   const hasFilters = Boolean(query.q || query.tag);
@@ -55,7 +65,11 @@ export default async function BlogPage({
       </header>
 
       <div className={styles.filters}>
-        <BlogSearchForm initialQ={query.q} tag={query.tag} />
+        <BlogSearchForm
+          initialQ={query.q}
+          tag={query.tag}
+          error={qError ?? undefined}
+        />
         {tags.length > 0 ? (
           <nav aria-label="Filter posts by tag" className={styles.tagList}>
             <span className={`${styles.tagLabel} type-body-sm`}>Tags:</span>
@@ -83,7 +97,21 @@ export default async function BlogPage({
         ) : null}
       </div>
 
-      {data.items.length > 0 ? (
+      {data === null ? (
+        <EmptyState
+          icon={FileText}
+          title="Search keyword is too long"
+          description={`Searches are limited to ${KEYWORD_MAX} characters. Shorten the keyword or clear it to see every post.`}
+          action={
+            <Button
+              variant="secondary"
+              href={blogHref({ tag: query.tag, page: 1 })}
+            >
+              Clear keyword
+            </Button>
+          }
+        />
+      ) : data.items.length > 0 ? (
         <>
           <p className={`${styles.resultCount} type-body-sm`}>
             {data.total} {data.total === 1 ? 'post' : 'posts'} found
@@ -94,6 +122,7 @@ export default async function BlogPage({
                 <PostCard
                   id={post._id}
                   title={post.title}
+                  titleAs="h2"
                   authorName={post.authorName}
                   publishedAt={post.publishedAt ?? post.createdAt}
                   excerpt={post.excerpt}
