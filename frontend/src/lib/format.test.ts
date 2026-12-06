@@ -105,9 +105,12 @@ describe('formatMoney', () => {
       ['5000', 'JPY', 5000],
       ['1.234', 'KWD', 1234],
       [' 12.5 ', 'USD', 1250],
-    ])('parses %s %s without floating-point rounding', (text, currency, amount) => {
-      expect(parseMoney(text, currency)).toBe(amount);
-    });
+    ])(
+      'parses %s %s without floating-point rounding',
+      (text, currency, amount) => {
+        expect(parseMoney(text, currency)).toBe(amount);
+      },
+    );
 
     it.each(['', '-1', '1e2', '1,000', '0.001', '9007199254740992'])(
       'rejects malformed, excessive precision or unsafe input %j',
