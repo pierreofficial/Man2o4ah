@@ -5462,3 +5462,182 @@ The review detected a bug solve it
 How the output was used:
 Answer only, no files changed: re-read every review on PR #345; both reported bugs (infants in the 9-passenger cap, stale compact form after URL changes) were already fixed in 62398e9 and da47aac, and the latest review at da47aac found no new issues. Asked Kareem where the new finding is.
 ================================================
+Date: 2026-12-05
+Student: Kareem
+Tool: Claude
+Related Requirement: PAY-04
+
+Prompt:
+ok added it to the repo, create a pr with it , and tell me is does the curren exec file solved all the gaps ?
+
+How the output was used:
+Recorded the TA multi-currency decision in docs/DECISIONS.md (§9 pointer, new §23), annotated PAY-04 and ITN-18 in the skill's requirements copy, and aligned DESIGN.md's currency lines; committed on docs/PAY-04-multi-currency-decision for a PR.
+================================================
+================================================
+Date: 2026-12-06
+Student: Kareem
+Tool: Claude Code
+Related Requirement: FE-64
+
+Prompt:
+there was an seesion on this folder that is not here, can you give the last seesion that was working on this folder
+
+How the output was used:
+Answer only, no files changed other than this log: identified the last session on this folder (FE64 execution, d442f5eb-f2bc-4896-b225-40a29bf562b4) and where it stopped.
+================================================
+================================================
+Date: 2026-12-06
+Student: Kareem
+Tool: Claude Code
+Related Requirement: FE-64
+
+Prompt:
+give me the cd command to this folder
+
+How the output was used:
+Answer only, no files changed
+================================================
+================================================
+Date: 2026-12-06
+Student: Kareem
+Tool: Claude Code
+Related Requirement: FE-64
+
+Prompt:
+execute this, make sure to pull develop and branch from it, after you finish and if there is no problem or no critical qustions , create a PR
+[Attached: FE64_EXECUTION.md]
+# FE-64 — Prices and times
+
+Execution file for a coding agent. Read all of it before starting: section A is shared by Kareem's frontend tickets, sections B onward are this ticket.
+
+## A. Rules for this run (read first)
+
+**Project.** Man2o4ah (`pierreofficial/Man2o4ah`, formerly `host173/man2o4ah`), the travel platform. Frontend: `frontend/` (Next.js **16.4** App Router, React 19, TypeScript, CSS Modules, lucide-react). Backend: `backend/` (NestJS) — read it, never change it. Next.js 16 differs from your memory (`proxy.ts`, async `params`/`searchParams`/`cookies()`/`headers()`, `PageProps<'/route'>` and `LayoutProps<'/route'>` global types): read the bundled docs in `frontend/node_modules/next/dist/docs/01-app/` for any API you use.
+
+**Read before coding (only these):** `DESIGN.md` §3–§15 and Appendix A (the look: tokens only, allowed color pairs, states, 44px targets, one orange action per section); `docs/ai/skills/travel-platform/references/frontend.md` §2–§9 and §12; the existing code you build on: `frontend/src/components/ui/*` (FE-52 primitives — reuse them, never restyle them), `frontend/src/lib/{routes,auth,env}.ts`, `frontend/src/lib/api/*` (FE-81: `serverFetch`, `publicFetch`, `apiFetch`, `ApiError`, `withQuery`, generated types in `types.ts`/`schema.d.ts`), `frontend/e2e/support/*` (FE-82: `test`/`expect` fixtures with `role`, `api`, automatic page checks).
+
+**Precondition.** FE-52 (shared UI components) must be merged into `origin/develop` (`git log origin/develop --oneline | grep -q 'FE-52'`). If it isn't, stop and report — the team rule forbids branching from another ticket's branch. The same applies to any ticket listed under "Needs merged" in §B.
+
+**Git.** Branch from the latest `origin/develop`: the branch name given in §B. Commits: Conventional Commits ending with the ticket key, e.g. `feat(ui): add currency picker (FE-64)`; commit each verified unit. Keep the branch current by **merging** `origin/develop` (never rebase, never force-push). **Do not push, open a PR, or touch `develop`/`main` unless Kareem tells you to in this session.** If he asks for a PR: target `develop`, title exactly `<KEY>: <title>` from §B, fill `.github/pull_request_template.md`. Never commit `.env*` files except `.env.example`.
+
+**Prompt log.** Append this session's prompts to `ai-prompts/kareem.txt` in the course format already used in that file (append only; never edit earlier lines; secrets → `<removed>`).
+
+**Scope.** Change only the files this file lists (plus tests and docs it names). If you need to touch another file, do the smallest change and list it in the report. Don't build things other tickets own (listed under "Not in this ticket").
+
+**This file can be wrong.** Follow it, but if something in it contradicts the code, the API (`docs/api/openapi.json`), `DESIGN.md` or the bundled Next docs, or a gate can't pass as written, choose the correct behavior, fix it, and list each deviation in the report ("Exec file said X; did Y because Z"). Never weaken, skip or delete a test to get green.
+
+**Working method (time and tokens).**
+- Start slow commands in the **background** as soon as they can start, keep working, and only wait when you need their result: `npm ci` in `frontend/` and `backend/` at the start; `npx playwright install chromium` if browsers are missing; later the full `npm run verify`. Never sit idle waiting on a command while there is work you can do.
+- While coding, run only the narrow checks for what you changed (`npx vitest run <files>`, `npx tsc --noEmit -p .`, `npx eslint <files>`, `npx playwright test e2e/pages/<file>.spec.ts`). Run the full local CI once at the end.
+- Use at most one helper agent, only for a clearly separable job, with a short prompt (the task, the files, the check that must pass). Don't paste this file into it. Don't re-read files already in your context.
+
+**Local CI (must be green before you report).** In `frontend/`: `npm run verify` (format, lint, typecheck, unit tests, e2e build, ISR check, Playwright). Playwright starts the backend browser server itself (`npm --prefix ../backend run test:browser-server`), so `backend/` needs `npm ci` too. Also check locally what the PR checks would check: branch name matches `^(feature|fix|chore|docs|test|refactor)/<KEY>-…`, every commit subject is Conventional and ends with `(<KEY>)`, and `ai-prompts/kareem.txt` has a new entry with no earlier line changed (`git diff origin/develop -- ai-prompts/` shows only added lines).
+
+**Pass the PR review.** Each PR is reviewed against its issue's acceptance criteria, the requirement text, `docs/DECISIONS.md`, the data model, `DESIGN.md`, the routed skill references, `.github/copilot-instructions.md`, the PR template and CI at the exact head commit; anything not backed by a documented rule is raised as a question. Before reporting, walk `.github/copilot-instructions.md` and the checklist in `docs/ai/skills/travel-platform/references/workflow.md` against your diff, and make sure every rule you introduce is written down in the docs this file names.
+
+**Report (short).** Commits (hash + subject) · each gate with its result line · deviations from this file (one line each) · decisions this file left open (one line each) · anything another ticket must know · manual checks still owed. Then stop.
+
+## B. Ticket
+
+- **Key / title:** `FE-64: Prices and times` · issue #298 · requirements GEN-06, ITN-18 (display side), `docs/DECISIONS.md` §23 (currencies)
+- **Branch:** `feature/FE-64-prices-and-times`
+- **Needs merged:** FE-52 (merged) and the PAY-04 decision PR (`docs/PAY-04-multi-currency-decision`, DECISIONS §23) — merge it first so this PR can cite §23. FE-47 and FE-61 use this ticket's formatting.
+- **Model:** Sonnet, high effort.
+
+**Why.** Every price and every flight time in the app goes through this code. The rules come from the repo, and the PR review checks them:
+- **Money** travels as an integer in **minor units** with its currency (api-contract §3, data model §9), and the page shows **each amount in the currency the API returns with it** (`DESIGN.md` Appendix B "Currency display"). **All conversion happens on the backend**: booking prices are converted into the user's chosen currency at hold time (`docs/DECISIONS.md` §23, TA decision — not built yet, so today bookings are USD), and itinerary budgets arrive already converted (`GET /api/itineraries/{id}/budget-summary` returns `displayCurrency`, `rateDate` and converted totals, ITN-18). So the frontend **converts nothing**: no exchange rates, no currency cookie, no currency picker, and **no default currency** — every caller passes the currency the API gave it, so nothing changes when §23 lands.
+- **Flight times** are shown in **each airport's own time zone** (GEN-06, frontend.md §8), never the viewer's.
+- **Other timestamps** (created at, audit time, notification time) use one fixed zone, `Africa/Cairo`, so the server and the browser render the same text (no hydration mismatch), **and say so** ("Cairo time") wherever a traveller reads them — a user abroad must not mistake it for their own time. This is a new team-leader decision: record it in `docs/DECISIONS.md` in this PR (§E) so the review has a documented rule.
+- **Durations** are always computed from the two UTC instants, never from local clock times (Cairo 21:30 → Dubai 03:45 next day is 4h15m, not 6h15m).
+- **Calendar dates** (`YYYY-MM-DD`, api-contract §3) are formatted in UTC, as the existing pages already do. Locale is `'en'`, the same as the existing code (`components/ui/date-range-picker.tsx`, `app/moderator/hotel/page.tsx`).
+
+**TDD.** `format.ts` holds precise money and time rules (testing.md §2: pricing, exact numbers). Commit its tests **first** (failing), then the implementation, so the order is visible in history.
+
+## C. Build
+
+| File | What |
+|---|---|
+| `frontend/src/lib/format.ts` | Pure formatting (no React, no fetch, no default time zone) |
+| `frontend/src/components/money/price.tsx` (+ `.module.css`) | `Price` |
+| `frontend/src/components/time/flight-time.tsx` (+ `.module.css`) | `FlightTime` |
+| `frontend/src/components/time/duration.tsx` | `Duration` |
+| `frontend/src/app/dev/components/prices/page.tsx` | Dev preview for the Playwright test (same pattern as `dev/components/trip-search/page.tsx`) |
+| Tests, docs | §D, §E |
+
+### C.1 `format.ts`
+Constants `LOCALE = 'en'` and `APP_TIME_ZONE = 'Africa/Cairo'`. Every function that formats an instant takes a `timeZone` (default `APP_TIME_ZONE`); none uses the runtime's default zone. Cache `Intl` formatters in a `Map` keyed by their options.
+- `minorUnits(currency)`: `new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits` (USD 2, JPY 0, KWD 3). Invalid code → `RangeError`.
+- `formatMoney(amountMinor, currency, opts?: { display?: 'symbol' | 'code' })` (`currency` required): `amountMinor` must be a safe integer (else `RangeError`); value = `amountMinor / 10 ** minorUnits(currency)`; `currencyDisplay: 'narrowSymbol'` by default, `'code'` on request. Negative amounts keep the sign. Examples: `(118000, 'USD')` → `$1,180.00`; `(5000, 'JPY')` → `¥5,000`; `(-1500, 'USD')` → `-$15.00`.
+- `formatDate(dateOnly, style: 'short' | 'medium' | 'long' = 'medium')` for `YYYY-MM-DD`, in **UTC**: short `Jan 12`, medium `Tue, Jan 12, 2027`, long `Tuesday, January 12, 2027` (whatever `'en'` produces for those option sets — assert the real output in tests). Not a real date (`2027-02-30`, `2027-13-01`, `abc`) → `RangeError`.
+- `formatDateTime(iso, opts?: { timeZone?: string = APP_TIME_ZONE; zone?: 'label' | 'none' = 'label' })` → date + 24-hour time, plus the zone when `zone: 'label'`: `Jan 12, 2027, 09:40 (Cairo time)` for `APP_TIME_ZONE`, otherwise `(GMT+4)` from `zoneLabel`. Admin tables may pass `zone: 'none'` and say "Times are Cairo time" once above the table.
+- `formatTime(iso, timeZone)` → `09:40` (24-hour).
+- `zoneLabel(iso, timeZone)` → the `shortOffset` name at that instant (`GMT+2`, `GMT+1`, `GMT`), so DST is right.
+- `localDate(iso, timeZone)` → `YYYY-MM-DD` of that instant in that zone.
+- `dayOffset(depIso, depZone, arrIso, arrZone)` → whole days between the two local dates (`0`, `1`, `-1`).
+- `minutesBetween(startIso, endIso)` → whole minutes between two instants (UTC arithmetic; negative → `RangeError`). Every duration on every page comes from this.
+- `formatDuration(minutes)` → `3h 50m`, `45m`, `2h`, `1d 1h 5m`; `durationLabel(minutes)` → `3 hours 50 minutes` for screen readers. Non-negative integers only.
+
+### C.2 Components (DESIGN.md tokens only; `.num` on every number; Server-renderable — no `'use client'`)
+- **`Price`** `{ amountMinor: number; currency: string; size?: 'md' | 'lg' | 'xl'; prefix?: string; suffix?: string }`. `md` = 16px 600, `lg` = `.type-price`, `xl` = `.type-price-lg` (with the §4 mobile size), `ink`. `prefix` ("From") and `suffix` ("/ night") in `.type-caption` `ink-mute`. One `<span>`; no conversion, no second line.
+- **`FlightTime`** `{ iso; timeZone; airportCode?; showDate?: boolean = true; dayOffset?: number }` → `<time dateTime={iso}>`: optional airport code, the time (`.type-label` size, `ink`), then the date (`formatDate(localDate(…), 'short')`) and `zoneLabel` in `.type-caption` `ink-mute`. `dayOffset > 0` → a small `+1` with visually hidden "arrives the next day" (`+2`: "2 days later"; negative: "−1", "the previous day").
+- **`Duration`** `{ startIso; endIso; icon?: boolean }` (computes `minutesBetween` itself, so callers can't pass local-clock minutes) → `formatDuration` in `.num` with `aria-label={durationLabel}`; with `icon`, lucide `Plane` through `Icon` (DESIGN §7: plane = flight duration).
+
+### C.3 Dev preview `/dev/components/prices`
+Copy the pattern of `src/app/dev/components/trip-search/page.tsx` (metadata with `robots: { index: false, follow: false }`, `isComponentPreviewEnabled()` → `notFound()`, `await requireUser()`, its `<main id="main">` and `page.module.css`). Sections, each with a heading and `data-testid`: `Price` 118000 USD (lg), and with prefix "From" and suffix "/ night"; `Price` 5000 JPY and 1234567 KWD (other currencies, as itinerary budgets need); `FlightTime` `2027-01-12T07:40:00Z` `Africa/Cairo` CAI and `2027-01-12T11:10:00Z` `Asia/Dubai` DXB; an overnight pair `2027-01-12T21:30:00Z` Cairo → `2027-01-12T23:45:00Z` Dubai with `dayOffset`; `Duration` for the overnight pair (must show `4h 15m`) with icon; `formatDateTime` of a fixed instant with the zone label and with `zone: 'none'`.
+
+**Not in this ticket:** currency conversion or a currency picker (the backend converts — DECISIONS §23 at hold time, ITN-18 for budgets), refactoring the local date formatters that other pages already have (list them in the report as follow-ups), the header (FE-61).
+
+## D. Tests
+Vitest (`lib/format.test.ts` starts with `// @vitest-environment node`; component tests use jsdom):
+- `format.test.ts`: `minorUnits` USD/JPY/KWD/EGP; `formatMoney` for 0, 118000 USD, −1500 USD, 5000 JPY, 1234567 KWD, `display: 'code'`, non-integer → throws; **currency parity**: read `backend/src/modules/reference-data/seed/reference-data-seed.service.ts` as text, extract every `CODE: { name: …, minorUnits: N }` entry, and assert `minorUnits(CODE) === N` for each (a mismatch would show budgets 10× or 100× off); `formatDate` three styles, invalid dates throw; `formatTime`/`zoneLabel` for one instant in `Africa/Cairo` vs `Asia/Dubai`; **DST**: `Europe/London` at `2027-03-28T00:30:00Z` → `00:30` `GMT` and `01:30:00Z` → `02:30` `GMT+1`; `dayOffset` +1, 0 and −1 (`Pacific/Auckland` → `Pacific/Honolulu`); `formatDateTime` defaults to Cairo with `(Cairo time)`, other zones get `(GMT+4)`, `zone: 'none'` omits it; `minutesBetween` for the overnight Cairo → Dubai pair = 255 and a reversed pair throws; `formatDuration`/`durationLabel` for 0, 45, 60, 230, 1505; negative → throws.
+- `price.test.tsx`: amount, prefix/suffix, sizes keep the text, another currency, axe; TypeScript requires `currency` (`// @ts-expect-error` line).
+- `flight-time.test.tsx`: `dateTime` equals the input; zone label; `+1` and its accessible text; no date when `showDate` is false; axe.
+- `duration.test.tsx`: the overnight pair shows `4h 15m` with `aria-label` "4 hours 15 minutes"; the icon is hidden from screen readers.
+
+Playwright `frontend/e2e/pages/prices-and-times.spec.ts` (`test.use({ role: 'user' })`; read-only, so the shared account is safe): open `/dev/components/prices` → `$1,180.00`; `¥5,000`; Cairo `09:40` with `GMT+2` and Dubai `15:10` with `GMT+4`; the overnight arrival shows `+1` and its duration `4h 15m`; the app-zone timestamp ends with `(Cairo time)`. The automatic page checks run on this page.
+
+## E. Docs (same PR)
+- `docs/DECISIONS.md`: a new short numbered section after the last one, "Display of money and time (frontend)": every amount is formatted from minor units in the currency the API returns, with the currency's ISO digits (checked against the seeded currencies); the frontend never converts (conversion is the backend's, §23 and ITN-18); flight times in the airport's zone (GEN-06); durations from UTC instants; other timestamps in `Africa/Cairo`, labelled "Cairo time" for travellers; calendar dates in UTC; locale `'en'`; helpers in `frontend/src/lib/format.ts`. Kareem (team leader) authors this PR, so this is the documented decision.
+- `frontend.md` §8: bullets for `format.ts` (explicit zones, `APP_TIME_ZONE`) and `Price`/`FlightTime`/`Duration`.
+- `DESIGN.md` §15.1 (governance §18): rows for `Price`, `FlightTime`, `Duration`, exactly as built.
+
+## F. Gates
+- **G1** Local CI — `cd frontend && npm run verify` → exit 0.
+- **G2** Narrow — `npx vitest run src/lib/format.test.ts src/components/money src/components/time` → pass.
+- **G3** Time-zone independence — `format.test.ts` passes under `TZ=UTC`, `TZ=Pacific/Kiritimati` and `TZ=America/Los_Angeles`. Then temporarily drop the `timeZone` option from `formatTime`, run with `TZ=Pacific/Kiritimati` → fails; restore.
+- **G4** Minor-units pin — temporarily hard-code 2 decimals in `formatMoney` → the JPY/KWD and parity cases fail; restore.
+- **G4b** Duration pin — temporarily compute `minutesBetween` from local clock times (`formatTime` differences) → the overnight test fails; restore.
+- **G5** TDD order — `git log --reverse --format='%h %s' origin/develop..HEAD` shows the `format.ts` test commit before its implementation commit.
+- **G6** Playwright — `npx playwright test e2e/pages/prices-and-times.spec.ts` → passes.
+- **G7** Scope — `git diff --name-only origin/develop...HEAD` lists only §C/§D/§E files and `ai-prompts/kareem.txt`.
+
+## G. If Kareem asks for the PR
+Title `FE-64: Prices and times`, base `develop`, the template filled: requirement IDs (GEN-06, ITN-18; DECISIONS §23); a one-line summary; "Testing technique": unit tables incl. DST and date-line cases, TDD order for `format.ts`, the Playwright page spec; "Screenshots": take a 1280px screenshot of `/dev/components/prices` with Playwright, save it outside the repo and give Kareem the path (he attaches it). Say in the PR that the issue's earlier "≈ converted price" and currency-picker ideas were dropped: conversion is the backend's job (DECISIONS §23 at hold time, ITN-18 for budgets), and pages show what the API returns.
+
+How the output was used:
+Branched feature/FE-64-prices-and-times from origin/develop; added lib/format.ts (tests first), Price, FlightTime, Duration, the /dev/components/prices preview and its Playwright spec; DECISIONS §24, frontend.md and DESIGN.md rows; commits d66254b, 4c5d4a7, ca2ee5a, 58ca9bd, b5592a0.
+================================================
+================================================
+Date: 2026-12-06
+Student: Kareem
+Tool: Claude Code
+Related Requirement: FE-64
+
+Prompt:
+after you finish open a pr ,and dw aboutt #360 i will make sure it got merged first
+
+How the output was used:
+Noted that #360 is merged by the user first; PR creation then superseded by the next message.
+================================================
+================================================
+Date: 2026-12-06
+Student: Kareem
+Tool: Claude Code
+Related Requirement: FE-64
+
+Prompt:
+don't push after you finish just give me the git command to checkout to this branch and i will push my self
+
+How the output was used:
+No push and no PR; gave the checkout command. Logged the prompts; committed with the log.
+================================================

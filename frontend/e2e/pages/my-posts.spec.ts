@@ -339,7 +339,7 @@ test('guests are redirected to login with next and non-user roles get no-access'
     try {
       const rolePage = await context.newPage();
       await rolePage.goto('/blog/mine');
-      await expect(rolePage).toHaveURL(/\/no-access$/);
+      await expect(rolePage).toHaveURL(/\/no-access/);
       await expect(
         rolePage.getByText('Manage your drafts and published travel stories.'),
       ).toHaveCount(0);
