@@ -5,13 +5,30 @@ import { pathToFileURL } from 'node:url';
 export const ISR_ROUTES = ['/blog/[id]', '/authors/[id]', '/explore/[id]'];
 
 /**
+ * The positive `revalidate` a page source exports, or undefined.
+ * Route segment config is the project's caching model (frontend.md §1, §6).
+ * @param {string | null | undefined} source
+ * @returns {number | undefined}
+ */
+export function revalidateFromSource(source) {
+  if (typeof source !== 'string') return undefined;
+  const match = source.match(/export\s+const\s+revalidate\s*=\s*(\d+)/);
+  if (!match) return undefined;
+  const value = Number(match[1]);
+  return Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+/**
  * @param {Record<string, string>} appRoutes
  * @param {{
  *   routes: Record<string, { srcRoute?: string | null, initialRevalidateSeconds: number | false }>,
  *   dynamicRoutes: Record<string, { fallback: string | null | false, fallbackRevalidate?: number | false }>
  * }} prerender
+ * @param {Record<string, string | null>} [pageSources] Page source by route, for
+ *   builds without PPR: the prerender manifest only records `fallbackRevalidate`
+ *   when PPR is enabled, so the route segment config is checked instead.
  */
-export function checkIsr(appRoutes, prerender) {
+export function checkIsr(appRoutes, prerender, pageSources = {}) {
   const pending = [];
   for (const route of ISR_ROUTES) {
     if (!Object.values(appRoutes).includes(route)) {
@@ -22,10 +39,12 @@ export function checkIsr(appRoutes, prerender) {
     if (!dynamic || ![null, 'blocking'].includes(dynamic.fallback)) {
       throw new Error(`${route} exists but is not an on-demand ISR route`);
     }
+    const fallbackRevalidate =
+      dynamic.fallbackRevalidate ?? revalidateFromSource(pageSources[route]);
     if (
-      typeof dynamic.fallbackRevalidate !== 'number' ||
-      !Number.isFinite(dynamic.fallbackRevalidate) ||
-      dynamic.fallbackRevalidate <= 0
+      typeof fallbackRevalidate !== 'number' ||
+      !Number.isFinite(fallbackRevalidate) ||
+      fallbackRevalidate <= 0
     ) {
       throw new Error(
         `${route} needs a positive ISR interval for on-demand pages`,
@@ -50,6 +69,17 @@ export function checkIsr(appRoutes, prerender) {
   return pending;
 }
 
+/** `src/app/.../page.tsx` for a route, dropping route-group folders. */
+function pageSourcePath(appRoutes, route) {
+  const entry = Object.entries(appRoutes).find(([, value]) => value === route);
+  if (!entry) return null;
+  const appPath = entry[0]
+    .split('/')
+    .filter((segment) => !/^\(.*\)$/.test(segment))
+    .join('/');
+  return resolve('src/app', appPath.replace(/^\//, '') + '.tsx');
+}
+
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href
@@ -60,7 +90,17 @@ if (
   const prerender = JSON.parse(
     await readFile('.next/prerender-manifest.json', 'utf8'),
   );
-  const pending = checkIsr(appRoutes, prerender);
+  const pageSources = {};
+  for (const route of ISR_ROUTES) {
+    const path = pageSourcePath(appRoutes, route);
+    if (!path) continue;
+    try {
+      pageSources[route] = await readFile(path, 'utf8');
+    } catch {
+      pageSources[route] = null;
+    }
+  }
+  const pending = checkIsr(appRoutes, prerender, pageSources);
   for (const route of ISR_ROUTES) {
     console.log(
       `${pending.includes(route) ? 'PENDING (page not built yet)' : 'PASS ISR'}: ${route}`,
