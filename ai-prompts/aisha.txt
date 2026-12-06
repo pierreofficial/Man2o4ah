@@ -12428,3 +12428,129 @@ Reply with: the PR URL, head SHA, draft or ready, CI status, the files changed, 
 How the output was used:
 On feature/FE-12-register-page: frontend/src/app/(auth)/register/** (page, form, password rules, helpers, CSS and tests), frontend/src/lib/validation/auth.ts, frontend/e2e/pages/register.spec.ts and docs/screenshots/fe-12 (commits 266b30a, 79867db, 92c19ae, 5088129), plus this log entry.
 ================================================
+================================================
+Date: 2026-12-06
+Student: Aisha
+Tool: Claude Code
+Related Requirement: FE-13
+
+Prompt:
+Implement GitHub issue #253 "FE-13: Set a new password page" in pierreofficial/Man2o4ah. Work end to end without asking me anything. Follow the decision rules below wherever something is unclear.
+
+## 0. Read first
+- The project rules: `docs/ai/skills/travel-platform/` (especially `frontend.md`: §5 access/roles, §7 forms), `DESIGN.md`, and any CONTRIBUTING / PR template. If they conflict with this prompt, the project rules win.
+- The requirements ACC-08, ACC-07a and ACC-13 in the project's requirements docs, plus the "Frontend pages and flows" and "Wireframes" material if it's in the repo.
+- The conventions: `git log --oneline -20 origin/develop` (commit format), `gh pr list --state merged --limit 10` (PR body; merged PRs use no labels, assignee or milestone), and the `ai-prompts/aisha.txt` format.
+- The existing patterns to reuse: FE-11 (#350) and FE-12 (if merged or open): the form structure, `lib/validation/auth.ts`, the password-rule hints, how guest/logged-in access is handled, `landingFor(role)`, and how the e2e tests use the FE-82 fixture and `expectedNetworkErrors` (#351).
+- The backend:
+  - `PATCH /api/auth/change-password`: its body, password rules (incl. max 72), error codes (wrong current password, new password same as old, etc.), and whether it rotates or keeps the session
+  - `GET /api/auth/me`: where `mustChangePassword` lives
+  - whether the backend itself blocks other API calls while the flag is set, and with which code
+  - how a moderator gets a temporary password (an admin endpoint or a seed)
+- The foundation (FE-81/FE-52): find out whether a guard already redirects users with `mustChangePassword` to `/change-password` (check `proxy.ts`, the auth provider and route guards). Write down what you find; step 4 depends on it.
+
+## 1. Dependency gate
+Check that #239 (FE-81), #240 (FE-82) and #292 (FE-52) are merged into `develop`. If any is not, stop, create no branch, and report. Also note the state of #350 (FE-11), FE-12's PR and #351, because steps 3–5 depend on them.
+
+## 2. Branch
+- `git status` must be clean; if it isn't, stop and report.
+- `git fetch origin && git checkout develop && git pull origin develop`
+- `git checkout -b feature/FE-13-change-password-page`
+- In `frontend/`, run `npm ci`. If it fails only because of the private-mirror lockfile entries, run `npm ci --allow-remote=all` on that one command. Don't change npm config.
+
+## 3. Scope rules
+FE-13 may change only these:
+- `frontend/src/app/**/change-password/**` and a route-group layout for it
+- `frontend/src/lib/validation/auth.ts` (the change-password schema; reuse the shared password rules)
+- `frontend/e2e/pages/change-password.spec.ts`
+- `docs/screenshots/fe-13/**`
+- `ai-prompts/aisha.txt`
+- route/access entries FE-81 designed for page tickets to fill in, only if other merged page PRs edited them the same way
+- the forced-redirect guard, ONLY under rule 4B below
+
+Do NOT change: CI, lint/ts/playwright config, npm config, the FE-82 fixture, the toast system, shared form components, or other tickets' files.
+
+Packages: react-hook-form, zod and @hookform/resolvers.
+- If they're already on `develop`, add nothing.
+- If they aren't (because #350 isn't merged yet), add exactly the versions #350 uses, in one separate commit, and say in the PR body that whichever PR merges second keeps a single copy.
+
+Password rules:
+- If a shared rule definition exists on `develop`, reuse it.
+- If it exists only in an open FE-12 PR, define it in `lib/validation/auth.ts` with the same export names and shape as FE-12, so the two merge cleanly, and note it in the PR body.
+- Never keep two copies of the rules.
+
+## 4. The forced redirect ("any other page redirects here while `mustChangePassword` is set")
+- 4A. If the foundation already enforces it: don't touch it. Just cover it with e2e tests.
+- 4B. If it doesn't: this ticket explicitly requires it, so add it through the existing guard's own extension point, with the smallest change possible:
+  - the decision is based only on the `mustChangePassword` flag (it's not a role decision)
+  - exempt `/change-password`, logout, static assets and the API
+  - don't add role logic, and don't refactor the guard
+  - in the PR body, call out the shared-file change and explain why the ticket requires it
+- If the backend returns a specific error for blocked API calls while the flag is set, only handle it in the shared API client if the foundation already has a hook for that code. Otherwise leave it.
+
+## 5. Build
+Route `/change-password`, logged-in only, SSR + client form.
+- Server side: read `/auth/me` on the server (forwarding cookies the way existing SSR pages do).
+  - Not logged in → redirect to `/login?next=/change-password` with the reason param that FE-11 supports.
+  - Logged in → render. Don't redirect users whose flag is not set, because the ticket's Access is "Logged in" (unless the pages/flows docs say otherwise; if so, follow them and note it).
+- Layout: no menu or navigation, only a log out control using the existing logout action.
+- Form (react-hook-form + zodResolver):
+  - current (temporary) password and new password, with live rule hints built from the shared rules (an icon plus text, not colour alone; polite aria-live; the same pattern as FE-12)
+  - labelled inputs, `aria-describedby`, `aria-invalid`
+  - autocomplete set to `current-password` and `new-password`
+  - add a confirm field ONLY if the backend or wireframes require it
+- Submit → `PATCH /api/auth/change-password` via the existing API client. The button is disabled while pending.
+  - Wrong current password: the error goes under the current-password field.
+  - Other API field errors go under their fields; anything unknown goes to a form banner (the FE-11 pattern).
+- On success:
+  - refresh or invalidate the user/session state the guard reads (use the existing auth context or cache API) so that `mustChangePassword` is false
+  - then `router.replace(landingFor(role))`
+  - no toast (the ticket says none)
+  - if the backend ends the session on success, follow the backend's documented behaviour and note it in the PR
+
+## 6. Tests
+- Component: the ticket requires none. Add a small Vitest test only if you wrote non-trivial helper logic (for example error-code mapping).
+- Playwright `frontend/e2e/pages/change-password.spec.ts` (shared FE-82 fixture, same style as `login.spec.ts`):
+  - Setup: create a fresh moderator with a temporary password per run through the backend API in test setup (Playwright `request`, not the page, so it adds no browser console noise), or through the existing seed mechanism. Never reuse or change shared role accounts.
+  - Log in → forced to `/change-password`.
+  - Before changing: visiting several other URLs (the role landing, another app page, and `/login`) all end on `/change-password`.
+  - Wrong current password → the error appears under the field. Declare the expected 4xx with `expectedNetworkErrors`, matching the exact URL and status only.
+  - Change succeeds → lands on the moderator dashboard (`landingFor(role)`). If that page doesn't exist yet, use the same placeholder approach FE-11 used, with the same removal comment.
+  - After the change, other URLs no longer redirect to `/change-password`.
+  - A logged-out user visiting `/change-password` is sent to login.
+- No `.skip`/`.only`, and no weakened assertions.
+- If #351 isn't merged, the tests that need it wait on it (see step 8).
+
+## 7. Verify and self-review
+- From `frontend/`, run `npm run verify` and the full Playwright suite. All must pass, including the shared checks (overflow at 375/768/1280, axe with no serious/critical issues, no console errors).
+- Take screenshots into `docs/screenshots/fe-13/` at 375, 768 and 1280 px: the default state, hints partly met, and the wrong-current-password error.
+- Before pushing, review the diff against this checklist and fix anything that fails:
+  - every Expected output / UI / Tests bullet in #253
+  - `frontend.md` (§5, §7) and `DESIGN.md`
+  - `git diff --stat origin/develop` shows only files allowed in step 3
+  - the rules match the backend validator exactly
+
+## 8. Commit, push, PR
+- Add this prompt to `ai-prompts/aisha.txt` in the existing format.
+- Use small logical commits with the repo's commit convention.
+- `git fetch origin && git merge origin/develop` (or rebase, per convention). Keep every prompt-log entry when resolving conflicts. Re-run step 7.
+- `git push -u origin feature/FE-13-change-password-page`
+- `gh pr create --base develop --head feature/FE-13-change-password-page --title "FE-13: Set a new password page" --body-file <file>`. Follow the PR template if one exists. The body includes:
+  - `Closes #253`
+  - a summary; requirements ACC-08, ACC-07a, ACC-13
+  - how the forced redirect works (4A or 4B, with the shared-file note if 4B)
+  - where the password rules come from
+  - how the session state is refreshed after success
+  - test setup (how the temporary-password moderator is created)
+  - test results with commands, and screenshots
+  - "Unblocks #307, #313, #314, #315"
+  - any "Depends on" (#351, or #350/FE-12 for packages or rules)
+  No labels, assignee or milestone.
+- Open it as ready only if `Frontend` and `ci-ok` are green on the exact head. Otherwise open it as a draft with a "Blocked by" section at the top that lists exactly which checks fail and why. Don't @-mention anyone unless a reviewer decision is truly needed.
+
+## 9. Report
+Reply with: the PR URL, head SHA, draft or ready, CI status, 4A or 4B, the files changed outside the change-password folder, test results, and anything still waiting (with the PR/issue it waits on).
+
+How the output was used:
+On feature/FE-13-change-password-page: frontend/src/app/(auth)/change-password/** (page, form, log out control, helpers, CSS and tests), frontend/src/lib/validation/auth.ts, frontend/e2e/pages/change-password.spec.ts and docs/screenshots/fe-13 (commits 9d930fe, 4f3892f, 4f2dedb, 615eaca), plus this log entry.
+================================================
